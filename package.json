@@ -1,0 +1,27 @@
+{
+  "name": "frontend-negocio",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ValeMoron516/Frontend-Negocio.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/ValeMoron516/Frontend-Negocio/issues"
+  },
+  "homepage": "https://github.com/ValeMoron516/Frontend-Negocio#readme",
+  "dependencies": {
+    "astro": "^7.4.5"
+  }
+}
