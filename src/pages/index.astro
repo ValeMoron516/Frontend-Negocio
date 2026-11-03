@@ -1,0 +1,42 @@
+---
+import MainLayout from "../layouts/MainLayout.astro";
+import { gruposNavegacion } from "../config/navigation.js";
+
+const enlaces = gruposNavegacion.flatMap((grupo) => grupo.enlaces).filter((e) => e.ruta !== "/");
+---
+
+<MainLayout title="Inicio | NegocioApp">
+  <main class="inicio">
+    <span class="etiqueta">Estructura compartida</span>
+    <h1>Bienvenido a NegocioApp</h1>
+    <p class="subtitulo">
+      Punto de partida para el frontend del equipo. Las pantallas están preparadas
+      para que cada integrante implemente su módulo.
+    </p>
+    <h2>Módulos disponibles</h2>
+    <div class="grid">
+      {enlaces.map((enlace) => (
+        <a class="tarjeta" href={enlace.ruta}>
+          <strong>{enlace.nombre}</strong>
+          <span>Ver pantalla inicial</span>
+        </a>
+      ))}
+    </div>
+    <p class="nota">Los módulos aún no tienen operaciones de negocio implementadas. El backend se integrará por etapas.</p>
+  </main>
+</MainLayout>
+
+<style>
+  .inicio { max-width: 1200px; padding: 38px 30px 60px; margin: 0 auto; }
+  .etiqueta { display: inline-block; padding: 6px 10px; background: #dbeafe; color: #1d4ed8; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  h1 { font-size: clamp(28px, 3vw, 38px); margin: 18px 0 10px; }
+  .subtitulo { max-width: 75ch; color: #475569; line-height: 1.6; margin-bottom: 35px; }
+  h2 { font-size: 19px; margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 14px; }
+  .tarjeta { display: grid; gap: 10px; padding: 22px; border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; }
+  .tarjeta:hover { border-color: #93c5fd; box-shadow: 0 5px 16px rgba(37,99,235,.06); }
+  .tarjeta strong { font-size: 16px; }
+  .tarjeta span { font-size: 13px; color: #64748b; }
+  .nota { margin-top: 28px; font-size: 13px; color: #64748b; }
+  @media (max-width: 600px) { .inicio { padding: 22px 16px; } }
+</style>
