@@ -1,0 +1,35 @@
+---
+import RoleLayout from '../../layouts/RoleLayout.astro';
+---
+<RoleLayout role="cliente" title="Valorar productos">
+ <div class="role-heading"><div><span class="role-eyebrow">Opiniones</span><h1>Valoraciones de productos</h1><p>Consultá opiniones y promedios de un producto. También podés dejar una valoración como usuario actual.</p></div><a href="/cliente/catalogo" class="role-btn">Ver catálogo</a></div>
+ <form id="buscar" class="role-toolbar"><label class="role-field">ID del producto<input id="producto" min="1" type="number" required placeholder="Ej.: 1" /></label><button class="role-btn primary">Ver opiniones</button></form>
+ <div id="aviso" role="status"></div><div id="promedio" class="role-result" hidden></div><div id="lista" class="role-grid"></div>
+ <section class="role-result"><h2>Escribir una valoración</h2><p class="role-note">Al enviar se crea un registro real en PostgreSQL. Esta demo no verifica identidad ni compras previas.</p>
+  <form class="role-toolbar" id="crear"><label class="role-field">Tu usuario<input id="usuario" type="number" min="1" required placeholder="Ej.: 1" /></label><label class="role-field">Estrellas<select id="estrellas"><option value="5">★★★★★ (5)</option><option value="4">★★★★☆ (4)</option><option value="3">★★★☆☆ (3)</option><option value="2">★★☆☆☆ (2)</option><option value="1">★☆☆☆☆ (1)</option></select></label><label class="role-field wide">Comentario<textarea id="comentario" rows="3" maxlength="500" placeholder="¿Qué te pareció el producto?"></textarea></label><button class="role-btn primary">Publicar valoración</button></form>
+ </section>
+</RoleLayout>
+<script>
+ import {listarValoracionesProducto,obtenerPromedioProducto,crearValoracionProducto} from '../../services/valoraciones-productos.js';
+ import {obtenerProducto} from '../../services/productos.js';
+ const $=s=>document.querySelector(s);const msg=$('#aviso'),list=$('#lista');const q=new URLSearchParams(location.search);if(q.has('producto'))$('#producto').value=q.get('producto');
+ const decir=(t,err=false)=>{msg.className=err?'role-alert error':'role-note';msg.textContent=t};
+ const estrellas=n=>'★'.repeat(Math.max(0,Math.min(5,Number(n)||0)))+'☆'.repeat(Math.max(0,5-(Number(n)||0)));
+ async function cargar(){const id=$('#producto').value;if(!id)return;list.replaceChildren();$('#promedio').hidden=true;decir('Consultando valoraciones...');try{
+  const [p,items,prom]=await Promise.all([obtenerProducto(id),listarValoracionesProducto(id),obtenerPromedioProducto(id)]);
+  $('#promedio').hidden=false;$('#promedio').textContent=`${p.nombre} · Promedio: ${Number(prom?.puntuacionPromedio||0).toFixed(1)}/5 · ${Number(prom?.totalValoraciones||0)} valoración(es)`;
+  decir(`${items.length} opiniones encontradas`);if(!items.length)list.textContent='Todavía no hay valoraciones.';
+  for(const v of items){const a=document.createElement('article');a.className='role-card';const h=document.createElement('h2');h.textContent=estrellas(v.estrellas);const meta=document.createElement('p');meta.textContent=`Usuario #${v.usuarioId} · ${v.fecha||'Sin fecha'}`;const comentario=document.createElement('p');comentario.textContent=v.comentario||'Sin comentario';a.append(h,meta,comentario);list.append(a)}
+ }catch(e){decir(e.message,true)}}
+ $('#buscar').addEventListener('submit',e=>{e.preventDefault();cargar()});
+ $('#crear').addEventListener('submit',async e=>{e.preventDefault();const productoId=Number($('#producto').value),usuarioId=Number($('#usuario').value);if(!productoId||!usuarioId){decir('Ingresá el producto y el usuario actual.',true);return}
+  if(!confirm('¿Publicar la valoración? Esto modifica la base de datos.'))return;
+  try{await crearValoracionProducto({productoId,usuarioId,estrellas:Number($('#estrellas').value),comentario:$('#comentario').value.trim()});$('#comentario').value='';await cargar();decir('Valoración publicada correctamente.')}catch(err){decir(err.message,true)}
+ });
+ if($('#producto').value)cargar();
+</script>
+
+<script>
+ import {currentUser} from '../../services/auth.js';
+ const el=document.querySelector('#usuario');if(el){const cuenta=currentUser();if(cuenta){el.value=cuenta.id;el.readOnly=true;el.setAttribute('aria-label','ID de tu usuario autenticado');}}
+</script>

@@ -1,11 +1,110 @@
 ---
-import MainLayout from "../layouts/MainLayout.astro";
-import ModulePage from "../components/ModulePage.astro";
+import RoleLayout from '../layouts/RoleLayout.astro';
+import '../styles/admin-consultas.css';
 ---
+<RoleLayout role="admin" title="Roles">
+  <div class="role-heading"><div><span class="role-eyebrow">Administración / Permisos</span><h1>Roles del sistema</h1><p>Consultá los roles existentes en la base de datos.</p></div><a class="role-btn" href="/usuarios">Ver usuarios ↗</a></div>
+  <div class="admin-stat-row">
+    <div class="admin-stat"><small>Roles registrados</small><strong id="total-roles">—</strong></div>
+    <div class="admin-stat"><small>Página actual</small><strong id="pagina-actual">—</strong></div>
+    <div class="admin-stat"><small>Modo de acceso</small><strong style="font-size:17px">Solo lectura</strong></div>
+  </div>
+  <section class="admin-panel" aria-labelledby="roles-titulo">
+    <div class="admin-tools"><div><h2 id="roles-titulo">Listado de roles</h2><p>Datos obtenidos de <code>GET /api/v1/roles</code>.</p></div><label class="admin-control">Por página<select id="limite"><option value="10">10</option><option value="20">20</option><option value="50">50</option></select></label></div>
+    <div id="estado-roles" class="admin-status" role="status" aria-live="polite">Consultando roles...</div>
+    <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>ID</th><th>Rol</th></tr></thead><tbody id="tabla-roles"></tbody></table></div>
+    <div class="admin-pagebar"><p id="resumen-paginas">—</p><div class="admin-buttons"><button id="anterior" type="button" class="admin-button secondary">← Anterior</button><button id="siguiente" type="button" class="admin-button secondary">Siguiente →</button></div></div>
+  </section>
+  <section class="admin-panel" aria-labelledby="consulta-rol-titulo">
+    <h2 id="consulta-rol-titulo">Consultar un rol por ID</h2>
+    <p>Usamos el endpoint individual de roles.</p>
+    <form id="buscar-rol" class="admin-form"><label class="admin-control">ID del rol<input id="rol-id" type="number" min="1" step="1" placeholder="Ej.: 1" required /></label><button type="submit" class="admin-button">Consultar</button></form>
+    <div id="estado-detalle" class="admin-status" role="status" aria-live="polite"></div>
+    <dl id="detalle-rol" class="admin-detail" hidden></dl>
+  </section>
+  <div class="admin-note"><strong>Alcance actual:</strong> se pueden listar y consultar roles sin modificar PostgreSQL. Aunque el backend tiene CRUD de roles, todavía no ofrece una operación para asignar o retirar roles de un usuario. La asignación y los permisos reales requieren cambios controlados en el backend y autenticación.</div>
+</RoleLayout>
+<script>
+  import { listarRoles, consultarRol } from '../services/roles.js';
+  const tabla = document.querySelector('#tabla-roles');
+  const estado = document.querySelector('#estado-roles');
+  const resumen = document.querySelector('#resumen-paginas');
+  const total = document.querySelector('#total-roles');
+  const paginaLabel = document.querySelector('#pagina-actual');
+  const limite = document.querySelector('#limite');
+  const anterior = document.querySelector('#anterior');
+  const siguiente = document.querySelector('#siguiente');
+  let pagina = 1;
+  let paginas = 1;
+  let secuencia = 0;
 
-<MainLayout title="Roles | NegocioApp">
-  <ModulePage
-    titulo="Roles"
-    descripcion="Consultá los roles definidos para los usuarios."
-  />
-</MainLayout>
+  async function cargarRoles(nuevaPagina = 1) {
+    const intento = ++secuencia;
+    estado.textContent = 'Consultando roles...';
+    estado.className = 'admin-status';
+    tabla.replaceChildren();
+    anterior.disabled = true;
+    siguiente.disabled = true;
+    try {
+      const respuesta = await listarRoles({ page: nuevaPagina, limit: Number(limite.value) });
+      if (intento !== secuencia) return;
+      const datos = Array.isArray(respuesta?.data) ? respuesta.data : [];
+      const meta = respuesta?.meta || {};
+      pagina = Number(meta.currentPage || nuevaPagina);
+      paginas = Math.max(1, Number(meta.totalPages || 1));
+      total.textContent = String(meta.totalItems ?? datos.length);
+      paginaLabel.textContent = String(pagina);
+      resumen.textContent = `Página ${pagina} de ${paginas} · ${datos.length} rol(es) en esta página`;
+      estado.textContent = datos.length ? '' : 'No hay roles para mostrar.';
+      for (const rol of datos) {
+        const tr = document.createElement('tr');
+        const tdId = document.createElement('td');
+        const tdNombre = document.createElement('td');
+        const nombre = document.createElement('span');
+        tdId.textContent = rol.id ?? '—';
+        nombre.className = 'admin-tag';
+        nombre.textContent = rol.nombre || 'Sin nombre';
+        tdNombre.append(nombre);
+        tr.append(tdId, tdNombre);
+        tabla.append(tr);
+      }
+      anterior.disabled = pagina <= 1;
+      siguiente.disabled = pagina >= paginas;
+    } catch (error) {
+      if (intento !== secuencia) return;
+      estado.textContent = error.message || 'No se pudo consultar el backend.';
+      estado.className = 'admin-status error';
+      resumen.textContent = 'Sin resultados';
+      total.textContent = '—';
+      paginaLabel.textContent = '—';
+    }
+  }
+  limite.addEventListener('change', () => cargarRoles(1));
+  anterior.addEventListener('click', () => cargarRoles(pagina - 1));
+  siguiente.addEventListener('click', () => cargarRoles(pagina + 1));
+  const detalle = document.querySelector('#detalle-rol');
+  const avisoDetalle = document.querySelector('#estado-detalle');
+  document.querySelector('#buscar-rol').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    detalle.hidden = true;
+    detalle.replaceChildren();
+    avisoDetalle.textContent = 'Buscando rol...';
+    avisoDetalle.className = 'admin-status';
+    try {
+      const rol = await consultarRol(document.querySelector('#rol-id').value);
+      const div = document.createElement('div');
+      const dt = document.createElement('dt');
+      const dd = document.createElement('dd');
+      dt.textContent = `Rol #${rol.id}`;
+      dd.textContent = rol.nombre || 'Sin nombre';
+      div.append(dt,dd);
+      detalle.append(div);
+      detalle.hidden = false;
+      avisoDetalle.textContent = 'Rol encontrado.';
+    } catch (error) {
+      avisoDetalle.className = 'admin-status error';
+      avisoDetalle.textContent = error.message || 'No se encontró el rol.';
+    }
+  });
+  cargarRoles();
+</script>

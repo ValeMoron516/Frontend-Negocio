@@ -1,0 +1,22 @@
+---
+import RoleLayout from '../../layouts/RoleLayout.astro';
+---
+<RoleLayout role="cliente" title="Detalle de compra">
+ <div class="role-heading"><div><span class="role-eyebrow">Mis compras</span><h1>Detalle de compra</h1></div><a href="/cliente/compras" class="role-btn">Volver</a></div>
+ <p id="aviso" role="status" class="role-note">Cargando...</p><div id="detalle" class="role-result"></div>
+</RoleLayout>
+<script>
+ import {consultarVenta} from '../../services/ventas.js';
+ import {listarDetallesVenta} from '../../services/detalles-venta.js';
+ const id=new URLSearchParams(location.search).get('venta'),msg=document.querySelector('#aviso'),cont=document.querySelector('#detalle');
+ const moneda=new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS'});
+ async function cargar(){if(!/^\d+$/.test(id||'')){msg.textContent='ID de compra inválido.';return}
+  try{const [v,items]=await Promise.all([consultarVenta(id),listarDetallesVenta(id)]);
+   msg.textContent=`Venta #${v.id} · ${v.estado} · Total ${moneda.format(Number(v.total)||0)}`;
+   cont.replaceChildren();if(!items.length){cont.textContent='Sin detalles registrados.';return}
+   const t=document.createElement('table');t.className='role-table';const h=document.createElement('thead');h.innerHTML='<tr><th>Producto</th><th>Cantidad</th><th>Precio</th></tr>';t.append(h);const body=document.createElement('tbody');
+   items.forEach(x=>{const tr=document.createElement('tr');[x.nombreProducto||`Producto #${x.productoId}`,x.cantidad,moneda.format(Number(x.precioUnitario)||0)].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.append(td)});body.append(tr)});
+   t.append(body);cont.append(t);
+  }catch(e){msg.className='role-alert error';msg.textContent=e.message}
+ }cargar();
+</script>

@@ -22,5 +22,9 @@ const { title = "NegocioApp" } = Astro.props;
         <slot />
       </div>
     </div>
+    <script>
+      import {requireRole} from '../services/auth.js';
+      requireRole('admin');
+    </script>
   </body>
 </html>

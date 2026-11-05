@@ -1,0 +1,37 @@
+---
+import RoleLayout from '../../layouts/RoleLayout.astro';
+---
+<RoleLayout role="cliente" title="Valorar negocios">
+ <div class="role-heading"><div><span class="role-eyebrow">Opiniones</span><h1>Valoraciones de negocios</h1><p>Consultá experiencias de otros clientes y puntuá el comercio elegido.</p></div><a href="/cliente/negocios" class="role-btn">Explorar negocios</a></div>
+ <form id="buscar" class="role-toolbar"><label class="role-field">ID del negocio<input id="negocio" min="1" type="number" required placeholder="Ej.: 1" /></label><button class="role-btn primary">Ver opiniones</button></form>
+ <div id="aviso" role="status"></div><div id="promedio" class="role-result" hidden></div><div id="lista" class="role-grid"></div>
+ <section class="role-result"><h2>Valorar un negocio</h2><p class="role-note">Esta demo usa IDs actual. Publicar la valoración modifica PostgreSQL y todavía no se comprueba si el usuario compró allí.</p>
+  <form id="crear" class="role-toolbar"><label class="role-field">Tu usuario<input id="cliente" min="1" type="number" required placeholder="Ej.: 1" /></label><label class="role-field">Estrellas<select id="estrellas"><option value="5">★★★★★ (5)</option><option value="4">★★★★☆ (4)</option><option value="3">★★★☆☆ (3)</option><option value="2">★★☆☆☆ (2)</option><option value="1">★☆☆☆☆ (1)</option></select></label><label class="role-field wide">Comentario<textarea id="comentario" maxlength="500" rows="3" placeholder="¿Cómo fue tu experiencia?"></textarea></label><button class="role-btn primary">Publicar valoración</button></form>
+  <p class="role-note">El backend de valoración de negocios recibe entidades relacionadas. Si el registro falla, hay que adecuar el DTO en Java; no se hacen modificaciones automáticas.</p>
+ </section>
+</RoleLayout>
+<script>
+ import {listarValoracionesNegocio,crearValoracionNegocio} from '../../services/valoraciones-negocios.js';
+ import {obtenerNegocio} from '../../services/negocios.js';
+ const $=s=>document.querySelector(s),list=$('#lista'),msg=$('#aviso');const q=new URLSearchParams(location.search);if(q.has('negocio'))$('#negocio').value=q.get('negocio');
+ const decir=(t,err=false)=>{msg.textContent=t;msg.className=err?'role-alert error':'role-note'};
+ const estrellas=n=>'★'.repeat(Math.max(0,Math.min(5,Number(n)||0)))+'☆'.repeat(Math.max(0,5-(Number(n)||0)));
+ async function cargar(){const id=$('#negocio').value;if(!id)return;list.replaceChildren();$('#promedio').hidden=true;decir('Consultando opiniones...');try{
+  const [n,items]=await Promise.all([obtenerNegocio(id),listarValoracionesNegocio(id)]);
+  const promedio=items.length?items.reduce((s,v)=>s+Number(v.estrellas||0),0)/items.length:0;
+  $('#promedio').hidden=false;$('#promedio').textContent=`${n.nombre} · Promedio: ${promedio.toFixed(1)}/5 · ${items.length} valoración(es)`;
+  decir(`${items.length} opiniones encontradas`);if(!items.length)list.textContent='Todavía no hay valoraciones.';
+  for(const v of items){const a=document.createElement('article');a.className='role-card';const h=document.createElement('h2');h.textContent=estrellas(v.estrellas);const meta=document.createElement('p');meta.textContent=`Cliente #${v.clienteId} · ${v.fecha||'Sin fecha'}`;const p=document.createElement('p');p.textContent=v.comentario||'Sin comentario';a.append(h,meta,p);list.append(a)}
+ }catch(e){decir(e.message,true)}}
+ $('#buscar').addEventListener('submit',e=>{e.preventDefault();cargar()});
+ $('#crear').addEventListener('submit',async e=>{e.preventDefault();const negocioId=Number($('#negocio').value),clienteId=Number($('#cliente').value);if(!negocioId||!clienteId){decir('Ingresá el negocio y el cliente actual.',true);return}
+  if(!confirm('¿Publicar la valoración de este negocio? Se guardará en la base de datos.'))return;
+  try{await crearValoracionNegocio({negocioId,clienteId,estrellas:Number($('#estrellas').value),comentario:$('#comentario').value.trim()});$('#comentario').value='';await cargar();decir('Valoración publicada correctamente.')}catch(err){decir(err.message,true)}
+ });
+ if($('#negocio').value)cargar();
+</script>
+
+<script>
+ import {currentUser} from '../../services/auth.js';
+ const el=document.querySelector('#cliente');if(el){const cuenta=currentUser();if(cuenta){el.value=cuenta.id;el.readOnly=true;el.setAttribute('aria-label','ID de tu usuario autenticado');}}
+</script>

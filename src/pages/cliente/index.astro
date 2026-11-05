@@ -1,0 +1,20 @@
+---
+import RoleLayout from '../../layouts/RoleLayout.astro';
+---
+<RoleLayout role="cliente" title="Tu espacio de compras">
+  <section class="role-welcome">
+    <div><span class="welcome-kicker">TU EXPERIENCIA DE COMPRA</span><h1>Encontrá lo que necesitás.</h1><p>Descubrí productos de distintos negocios, elegí tus favoritos y prepará tu próxima compra.</p></div>
+    <div class="welcome-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-1.5 12h-13L4 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/><path d="m9 14 2 2 4-4"/></svg></div>
+  </section>
+  <div class="role-section-label"><h2>¿Qué querés hacer hoy?</h2><span>EXPLORÁ A TU RITMO</span></div>
+  <div class="role-grid">
+    <a class="quick-card" href="/cliente/negocios"><span class="quick-icon" aria-hidden="true">⌂</span><strong>Explorar negocios</strong><p>Conocé los comercios y encontrá qué productos ofrecen.</p><span class="quick-action">Ver negocios <span aria-hidden="true">↗</span></span></a>
+    <a class="quick-card" href="/cliente/catalogo"><span class="quick-icon" aria-hidden="true">▦</span><strong>Catálogo de productos</strong><p>Buscá productos y consultá su precio y disponibilidad.</p><span class="quick-action">Explorar catálogo <span aria-hidden="true">↗</span></span></a>
+    <a class="quick-card" href="/cliente/carrito"><span class="quick-icon" aria-hidden="true">▣</span><strong>Mi carrito</strong><p>Revisá tus productos seleccionados antes de confirmar.</p><span class="quick-action">Abrir carrito <span aria-hidden="true">↗</span></span></a>
+    <a class="quick-card" href="/cliente/compras"><span class="quick-icon" aria-hidden="true">◷</span><strong>Mis compras</strong><p>Consultá tus compras con la cuenta autenticada.</p><span class="quick-action">Consultar compras <span aria-hidden="true">↗</span></span></a>
+    <a class="quick-card" href="/cliente/direcciones"><span class="quick-icon" aria-hidden="true">⌖</span><strong>Mis direcciones</strong><p>Gestioná domicilios para tus compras.</p><span class="quick-action">Abrir direcciones <span aria-hidden="true">↗</span></span></a>
+    <a class="quick-card" href="/cliente/valoraciones-productos"><span class="quick-icon" aria-hidden="true">★</span><strong>Valorar productos</strong><p>Opiniones, puntuaciones y comentarios.</p><span class="quick-action">Ver valoraciones <span aria-hidden="true">↗</span></span></a>
+    <a class="quick-card" href="/cliente/valoraciones-negocios"><span class="quick-icon" aria-hidden="true">☆</span><strong>Valorar negocios</strong><p>Compartí tu experiencia con un comercio.</p><span class="quick-action">Ver opiniones <span aria-hidden="true">↗</span></span></a>
+  </div>
+  <div class="role-bottom-tip"><strong>Importante:</strong> el carrito se guarda en el navegador. Confirmar una compra crea una venta real y puede descontar stock en la base de datos. La autenticación y permisos se verifican con JWT.</div>
+</RoleLayout>

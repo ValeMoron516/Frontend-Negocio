@@ -1,0 +1,23 @@
+---
+import RoleLayout from '../../layouts/RoleLayout.astro';
+const accesos=[
+  {titulo:'Usuarios',desc:'Cuentas y datos básicos.',href:'/usuarios',simbolo:'♙'},
+  {titulo:'Roles',desc:'Roles disponibles en el sistema.',href:'/roles',simbolo:'◇'},
+  {titulo:'Negocios',desc:'Comercios registrados y propietarios.',href:'/negocios',simbolo:'⌂'},
+  {titulo:'Productos',desc:'Catálogo y CRUD existente (sin seguridad por rol).',href:'/productos',simbolo:'▦'},
+  {titulo:'Categorías',desc:'Clasificación de productos.',href:'/categorias',simbolo:'≡'},
+  {titulo:'Ventas',desc:'Operaciones, importes y estados.',href:'/ventas',simbolo:'▤'},
+  {titulo:'Detalles de venta',desc:'Productos y cantidades vendidas.',href:'/detalles-venta',simbolo:'☷'},
+  {titulo:'Valoraciones de productos',desc:'Calificaciones de los artículos.',href:'/valoraciones-productos',simbolo:'★'},
+  {titulo:'Valoraciones de negocios',desc:'Opiniones de los comercios.',href:'/valoraciones-negocios',simbolo:'☆'},
+  {titulo:'Direcciones',desc:'Restringidas hasta agregar autenticación.',href:'/direcciones',simbolo:'⌖'}
+];
+---
+<RoleLayout role="admin" title="Administración">
+  <section class="role-welcome"><div><span class="welcome-kicker">PANEL DE ADMINISTRACIÓN</span><h1>Una visión completa del sistema.</h1><p>Consultá los módulos de NegocioApp desde una sola experiencia.</p></div><div class="welcome-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 8 4v6c0 5-3.5 8.1-8 10-4.5-1.9-8-5-8-10V6l8-4Z"/><path d="m9 12 2 2 4-4"/></svg></div></section>
+  <div class="role-section-label"><h2>Herramientas de administración</h2><span>CONSULTAS DEL SISTEMA</span></div>
+  <div class="role-grid">
+    {accesos.map(a=><a class="quick-card" href={a.href}><span class="quick-icon" aria-hidden="true">{a.simbolo}</span><strong>{a.titulo}</strong><p>{a.desc}</p><span class="quick-action">Abrir módulo <span aria-hidden="true">↗</span></span></a>)}
+  </div>
+  <div class="role-bottom-tip"><strong>Aviso de seguridad:</strong> la navegación del Administrador es de demostración. No protege recursos del backend ni comprueba la identidad del usuario. Excepto el CRUD de Productos ya existente, los nuevos módulos son de consulta únicamente. No utilices datos reales o publiques este frontend sin autorización de servidor.</div>
+</RoleLayout>

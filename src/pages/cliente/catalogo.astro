@@ -1,0 +1,45 @@
+---
+import RoleLayout from '../../layouts/RoleLayout.astro';
+---
+<RoleLayout role="cliente" title="Catálogo">
+  <div class="role-heading"><div><span class="role-eyebrow">Productos</span><h1>Elegí tus productos</h1><p>Consultá precios y disponibilidad. Sin botones de administración.</p></div><a href="/cliente/carrito" class="role-btn">Ver carrito</a></div>
+  <form class="role-toolbar" id="filtros">
+    <label class="role-field">Buscar<input id="texto" type="search" placeholder="Nombre o descripción" /></label>
+    <label class="role-field">Negocio (ID)<input id="negocio" type="number" min="1" placeholder="Todos" /></label>
+    <button class="role-btn primary">Buscar</button>
+  </form>
+  <div class="role-note">El catálogo consulta los resultados paginados del backend. En esta versión de demostración, el filtro por negocio se aplica en el navegador.</div>
+  <div id="aviso" role="status"></div><div id="productos" class="role-grid" aria-live="polite"></div>
+</RoleLayout>
+<script>
+  import {listarProductos} from '../../services/productos.js';
+  import {agregarCarrito} from '../../services/carrito.js';
+  const aviso=document.querySelector('#aviso'); const cont=document.querySelector('#productos');
+  const pesos=new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:2});
+  const params=new URLSearchParams(location.search);if(params.has('negocio'))document.querySelector('#negocio').value=params.get('negocio');
+  async function cargar(){
+    cont.replaceChildren();aviso.textContent='Consultando productos...';aviso.className='role-note';
+    try{
+      const texto=document.querySelector('#texto').value.trim();const negocio=document.querySelector('#negocio').value;
+      let todos=[];let meta={totalPages:1};
+      for(let page=1;page<=20;page++){
+        const res=await listarProductos({page,limit:100,texto});todos.push(...(res?.data||[]));meta=res?.meta||{totalPages:1};
+        if(page>=Math.max(1,Number(meta.totalPages)||1))break;
+      }
+      if(negocio)todos=todos.filter(p=>String(p.negocioId)===String(negocio));
+      aviso.textContent=`${todos.length} productos disponibles en la consulta`;
+      for(const p of todos){
+        const c=document.createElement('article');c.className='role-card';
+        const cat=document.createElement('span');cat.className='role-eyebrow';cat.textContent=p.nombreNegocio||`Negocio #${p.negocioId}`;
+        const h=document.createElement('h2');h.textContent=p.nombre;
+        const desc=document.createElement('p');desc.textContent=p.descripcion||'Sin descripción';
+        const price=document.createElement('div');price.className='role-price';price.textContent=pesos.format(Number(p.precio)||0);
+        const stock=document.createElement('p');stock.textContent=`Stock: ${p.stock ?? 0} · ${p.nombreCategoria||'Sin categoría'}`;
+        const b=document.createElement('button');b.className='role-btn primary';b.type='button';b.textContent='Agregar al carrito';b.disabled=!(Number(p.stock)>0);
+        b.addEventListener('click',()=>{try{agregarCarrito(p);aviso.textContent=`Agregaste «${p.nombre}» al carrito`;aviso.className='role-alert'}catch(e){aviso.textContent=e.message;aviso.className='role-alert error'}});
+        const opin=document.createElement('a');opin.href=`/cliente/valoraciones-productos?producto=${encodeURIComponent(p.id)}`;opin.textContent='Ver opiniones y valorar';c.append(cat,h,desc,price,stock,b,opin);cont.append(c);
+      }
+    }catch(e){aviso.textContent=e.message;aviso.className='role-alert error'}
+  }
+  document.querySelector('#filtros').addEventListener('submit',e=>{e.preventDefault();cargar()}); cargar();
+</script>
