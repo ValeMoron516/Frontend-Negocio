@@ -18,6 +18,12 @@ const ruta=Astro.url.pathname.replace(/\/$/,'') || '/';
   <header class="role-topbar">
     <a href="/" class="role-brand"><span class="role-logo">N</span><span>Negocio<strong>App</strong></span></a>
     <span class="role-chip"><span class="role-chip-dot"></span> {config.nombre}</span>
+    <nav id="cambiar-modo" class="role-mode-switch" aria-label="Accesos de mi cuenta" hidden>
+      <span>Mi cuenta:</span>
+      <a href="/cliente" data-switch-role="CLIENTE" hidden>Mis compras</a>
+      <a href="/panel-negocio" data-switch-role="NEGOCIO" hidden>Mis negocios</a>
+      <a href="/administrador" data-switch-role="ADMIN" hidden>Administración</a>
+    </nav>
     <span class="role-link-light">Hola, <span data-usuario-nombre>usuario</span></span><button id="cerrar-sesion" type="button" class="role-btn" style="padding:8px 12px">Cerrar sesión</button>
   </header>
   <div class="role-shell">
@@ -38,7 +44,22 @@ const ruta=Astro.url.pathname.replace(/\/$/,'') || '/';
 </html>
 
 <script>
- import {requireRole,logout} from '../services/auth.js';
+ import {requireRole,logout,hasRole} from '../services/auth.js';
  document.querySelector('#cerrar-sesion')?.addEventListener('click',logout);
+ window.addEventListener('negocioapp:autenticado', event => {
+   // Solo mostrar vistas permitidas por el perfil verificado en /auth/me.
+   const user = event.detail;
+   const activo = document.body.dataset.role.toUpperCase();
+   const switcher = document.querySelector('#cambiar-modo');
+   let disponibles = 0;
+   switcher.querySelectorAll('[data-switch-role]').forEach(enlace => {
+     const nombre = enlace.dataset.switchRole;
+     const esActual = nombre === activo;
+     const permitido = hasRole(user, nombre);
+     enlace.hidden = !permitido || esActual;
+     if (permitido && !esActual) disponibles++;
+   });
+   switcher.hidden = disponibles === 0;
+ });
  requireRole(document.body.dataset.role);
 </script>

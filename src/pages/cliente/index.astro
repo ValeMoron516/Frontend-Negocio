@@ -16,5 +16,21 @@ import RoleLayout from '../../layouts/RoleLayout.astro';
     <a class="quick-card" href="/cliente/valoraciones-productos"><span class="quick-icon" aria-hidden="true">★</span><strong>Valorar productos</strong><p>Opiniones, puntuaciones y comentarios.</p><span class="quick-action">Ver valoraciones <span aria-hidden="true">↗</span></span></a>
     <a class="quick-card" href="/cliente/valoraciones-negocios"><span class="quick-icon" aria-hidden="true">☆</span><strong>Valorar negocios</strong><p>Compartí tu experiencia con un comercio.</p><span class="quick-action">Ver opiniones <span aria-hidden="true">↗</span></span></a>
   </div>
+  <section class="role-result"><h2>¿Querés vender en NegocioApp?</h2>
+    <p class="role-note">Si algún día abrís un negocio, podés solicitar su registro sin crear otra cuenta. Solo se activa después de la aprobación administrativa.</p>
+    <a class="role-btn" href="/cliente/solicitar-negocio">Solicitar registrar un negocio</a>
+  </section>
+  <section id="cliente-mis-negocios" class="role-result" hidden>
+    <h2>¿También administrás un comercio?</h2>
+    <p class="role-note">Podés cambiar al modo Comerciante sin cerrar sesión y gestionar todos los negocios asociados a tu cuenta.</p>
+    <a class="role-btn primary" href="/panel-negocio">Ir a mis negocios</a>
+  </section>
   <div class="role-bottom-tip"><strong>Importante:</strong> el carrito se guarda en el navegador. Confirmar una compra crea una venta real y puede descontar stock en la base de datos. La autenticación y permisos se verifican con JWT.</div>
 </RoleLayout>
+
+<script>
+  import {hasRole} from '../../services/auth.js';
+  window.addEventListener('negocioapp:autenticado', ({detail:user}) => {
+    document.querySelector('#cliente-mis-negocios').hidden = !hasRole(user, 'NEGOCIO');
+  });
+</script>

@@ -17,7 +17,7 @@ import '../styles/global.css';
         <nav aria-label="Navegación de inicio" class="topnav">
           <a class="nav-current" href="/" aria-current="page">Inicio</a>
           <a href="#experiencias">Experiencias</a>
-          <a href="/cliente/catalogo">Catálogo</a><a href="/login">Ingresar</a>
+          <a href="/explorar">Catálogo público</a><a href="/login">Ingresar</a>
         </nav>
         <span class="demo-pill"><span></span> Acceso con cuenta</span>
       </div>
@@ -29,13 +29,13 @@ import '../styles/global.css';
         <div class="hero-inner">
           <div class="hero-copy">
             <div class="eyebrow"><span class="eyebrow-line"></span> PLATAFORMA DE GESTIÓN Y COMPRAS</div>
-            <h1 id="hero-title">Tu negocio, <span>en movimiento.</span></h1>
-            <p>Un solo espacio para descubrir productos, administrar un comercio y acompañar el crecimiento de cada negocio.</p>
+            <h1 id="hero-title">Encontrá productos, <span>comprá con confianza.</span></h1>
+            <p>Explorá productos y comercios sin registrarte. Cuando quieras confirmar una compra, ingresá a tu cuenta. Si administrás un negocio, también tendrás tus herramientas de gestión.</p>
             <div class="hero-actions">
-              <a class="action-primary" href="/login">Iniciar sesión <span aria-hidden="true">↗</span></a>
-              <a class="action-ghost" href="#experiencias">Elegir otra experiencia <span aria-hidden="true">↓</span></a>
+              <a class="action-primary" href="/explorar">Explorar productos <span aria-hidden="true">↗</span></a>
+              <a class="action-ghost" href="/login">Ingresar a mi cuenta <span aria-hidden="true">↗</span></a>
             </div>
-            <div class="hero-foot"><span class="foot-dot"></span> Tres experiencias, una misma plataforma</div>
+            <div class="hero-foot"><span class="foot-dot"></span> El catálogo es público; tus datos y operaciones requieren una cuenta</div>
           </div>
           <div class="hero-graphic" aria-hidden="true">
             <div class="graphic-glow"></div>
@@ -48,17 +48,17 @@ import '../styles/global.css';
 
       <section class="experience-section" id="experiencias" aria-labelledby="experience-title">
         <div class="section-heading">
-          <div><div class="section-kicker">TU PUNTO DE PARTIDA</div><h2 id="experience-title">¿Cómo querés usar NegocioApp?</h2><p>Elegí una experiencia y iniciá sesión para acceder a las herramientas disponibles.</p></div>
+          <div><div class="section-kicker">TU PUNTO DE PARTIDA</div><h2 id="experience-title">¿Cómo querés usar NegocioApp?</h2><p>Podés empezar explorando. Para comprar o administrar un negocio se verifican los permisos de tu cuenta.</p></div>
           <span class="section-hint">01 / 03 EXPERIENCIAS</span>
         </div>
         <div class="experience-grid">
-          <a href="/cliente" class="experience-card customer-card">
+          <a href="/explorar" class="experience-card customer-card">
             <span class="card-top"><span class="role-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg></span><span class="role-count">01</span></span>
-            <span class="role-tag">PARA COMPRAR</span><strong>Cliente</strong><span class="role-desc">Explorá negocios, encontrá productos y armá tu carrito de compras.</span><span class="role-features"><span>Catálogo de productos</span><span>Carrito y compras</span></span><span class="card-bottom">Ir a Cliente <span class="round-arrow">↗</span></span>
+            <span class="role-tag">PARA COMPRAR</span><strong>Cliente</strong><span class="role-desc">Explorá negocios, encontrá productos y armá tu carrito de compras.</span><span class="role-features"><span>Catálogo y carrito</span><span>Direcciones y valoraciones</span></span><span class="card-bottom">Explorar sin registrarme <span class="round-arrow">↗</span></span>
           </a>
-          <a href="/panel-negocio" class="experience-card merchant-card">
+          <a href="/comerciantes" class="experience-card merchant-card">
             <span class="card-top"><span class="role-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18l-2-6H5l-2 6Z"/><path d="M5 11v9h14v-9"/><path d="M9 20v-6h6v6"/><path d="M3 10c0 2 3 3 4.5 1.5C9 13 11 13 12 11.5 13 13 15 13 16.5 11.5 18 13 21 12 21 10"/></svg></span><span class="role-count">02</span></span>
-            <span class="role-tag">PARA VENDER</span><strong>Negocio</strong><span class="role-desc">Consultá tus productos, revisá tus ventas y organizá tu comercio.</span><span class="role-features"><span>Productos del negocio</span><span>Resumen de ventas</span></span><span class="card-bottom">Ir a Negocio <span class="round-arrow">↗</span></span>
+            <span class="role-tag">PARA VENDER</span><strong>Negocio</strong><span class="role-desc">Consultá tus productos, revisá tus ventas y organizá tu comercio.</span><span class="role-features"><span>Productos del negocio</span><span>Resumen de ventas</span></span><span class="card-bottom">Acceso para propietarios <span class="round-arrow">↗</span></span>
           </a>
           <a href="/administrador" class="experience-card admin-card">
             <span class="card-top"><span class="role-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 8 4v6c0 5-3.5 8.1-8 10-4.5-1.9-8-5-8-10V6l8-4Z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="role-count">03</span></span>
@@ -69,8 +69,8 @@ import '../styles/global.css';
 
       <section class="info-section">
         <div class="info-icon" aria-hidden="true">i</div>
-        <div><strong>Una base lista para seguir creciendo</strong><p>Esta versión permite explorar las tres experiencias. Los roles y el acceso a las operaciones se verifican desde el backend. Las operaciones confirmadas de compra sí pueden modificar la base de datos conectada.</p></div>
-        <a href="/productos">Ver módulo de Productos <span aria-hidden="true">↗</span></a>
+        <div><strong>Una cuenta, diferentes permisos</strong><p>Un propietario también puede comprar si su cuenta tiene el rol Cliente. Los permisos comerciales requieren autorización; no se obtienen al elegir un enlace.</p></div>
+        <a href="/registro">Crear cuenta <span aria-hidden="true">↗</span></a>
       </section>
     </main>
     <footer><span>© 2026 NegocioApp · Proyecto de desarrollo</span><span>Diseñado para clientes, comercios y administración</span></footer>

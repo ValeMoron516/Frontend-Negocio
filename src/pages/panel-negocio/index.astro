@@ -6,11 +6,59 @@ import RoleLayout from '../../layouts/RoleLayout.astro';
     <div><span class="welcome-kicker">ESPACIO DEL COMERCIO</span><h1>Tu negocio, organizado.</h1><p>Consultá tu catálogo y conocé el movimiento de tus ventas desde un mismo lugar.</p></div>
     <div class="welcome-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18l-2-6H5l-2 6Z"/><path d="M5 11v9h14v-9"/><path d="M9 20v-6h6v6"/><path d="M3 10c0 2 3 3 4.5 1.5C9 13 11 13 12 11.5 13 13 15 13 16.5 11.5 18 13 21 12 21 10"/></svg></div>
   </section>
+  <section class="role-result" aria-labelledby="mis-negocios-titulo">
+    <div class="role-section-label"><h2 id="mis-negocios-titulo">Mis negocios registrados</h2><span>ASOCIADOS A TU CUENTA</span></div>
+    <p class="role-note">Seleccioná un negocio para gestionar sus productos, ventas o valoraciones.</p>
+    <p id="estado-mis-negocios" role="status" class="role-note">Consultando negocios propios...</p>
+    <div class="role-actions" style="margin-bottom:14px">
+      <a href="/panel-negocio/solicitar-negocio" class="role-btn primary">+ Registrar nuevo negocio</a>
+    </div>
+    <div id="lista-mis-negocios" class="role-grid"></div>
+  </section>
   <div class="role-section-label"><h2>Herramientas del comercio</h2><span>GESTIÓN DIARIA</span></div>
   <div class="role-grid">
     <a class="quick-card" href="/panel-negocio/productos"><span class="quick-icon" aria-hidden="true">▦</span><strong>Mis productos</strong><p>Consultá el catálogo correspondiente a tu comercio.</p><span class="quick-action">Consultar productos <span aria-hidden="true">↗</span></span></a>
     <a class="quick-card" href="/panel-negocio/ventas"><span class="quick-icon" aria-hidden="true">↗</span><strong>Mis ventas</strong><p>Consultá todas las operaciones por estado y sus productos.</p><span class="quick-action">Ver resumen <span aria-hidden="true">↗</span></span></a>
     <a class="quick-card" href="/panel-negocio/valoraciones"><span class="quick-icon" aria-hidden="true">★</span><strong>Valoraciones recibidas</strong><p>Consultá opiniones de clientes sobre tu comercio y sus productos.</p><span class="quick-action">Ver opiniones <span aria-hidden="true">↗</span></span></a>
   </div>
-  <div class="role-bottom-tip"><strong>Versión inicial:</strong> la selección de negocio es de prueba. El backend todavía no verifica la identidad del propietario ni ofrece un listado de ventas privadas autenticado.</div>
+  <div class="role-bottom-tip">El backend valida el rol y la propiedad del negocio antes de permitir cambios. No se puede administrar un comercio ajeno.</div>
 </RoleLayout>
+
+<script>
+  import {misNegocios} from '../../services/negocios.js';
+  const contenedor = document.querySelector('#lista-mis-negocios');
+  const estado = document.querySelector('#estado-mis-negocios');
+  function enlace(texto,ruta,id){
+    const a = document.createElement('a');
+    a.href = `${ruta}?negocio=${encodeURIComponent(String(id))}`;
+    a.className = 'role-btn';
+    a.textContent = texto;
+    return a;
+  }
+  async function cargarNegocios() {
+    try {
+      const negocios = await misNegocios();
+      if (!Array.isArray(negocios)) throw new Error('El servidor devolvió un listado inválido.');
+      contenedor.replaceChildren();
+      if (negocios.length === 0) {
+        estado.textContent = 'No tenés negocios registrados a tu nombre. Si sos propietario, pedí que revisen la vinculación y el rol de tu cuenta.';
+        return;
+      }
+      estado.textContent = `${negocios.length} negocio(s) asociados a tu cuenta.`;
+      for(const negocio of negocios) {
+        const tarjeta=document.createElement('article'); tarjeta.className='role-card';
+        const titulo=document.createElement('h3');titulo.textContent=negocio.nombre||`Negocio #${negocio.id}`;
+        const descripcion=document.createElement('p');descripcion.textContent=negocio.descripcion||'Negocio registrado';
+        const acciones=document.createElement('div');acciones.className='role-actions';
+        acciones.append(
+          enlace('Datos','/panel-negocio/datos',negocio.id),
+          enlace('Productos','/panel-negocio/productos',negocio.id),
+          enlace('Ventas','/panel-negocio/ventas',negocio.id),
+          enlace('Valoraciones','/panel-negocio/valoraciones',negocio.id)
+        );
+        tarjeta.append(titulo,descripcion,acciones);contenedor.append(tarjeta);
+      }
+    } catch(error){ estado.textContent = 'No se pudieron consultar tus negocios: '+error.message; }
+  }
+  cargarNegocios();
+</script>

@@ -1,0 +1,54 @@
+---
+import '../styles/global.css';
+import '../styles/roles.css';
+---
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Explorar productos y negocios | NegocioApp</title><meta name="description" content="Descubrí productos y negocios sin iniciar sesión"/></head>
+<body class="public-market">
+<header class="market-header"><a href="/" class="market-brand"><span class="market-symbol">N</span> Negocio<strong>App</strong></a><nav aria-label="Accesos"><a href="/">Inicio</a><a href="/login">Ingresar</a><a href="/registro" class="market-cta">Crear cuenta</a></nav></header>
+<main class="market-main">
+  <section class="market-intro"><span class="market-kicker">CATÁLOGO PÚBLICO</span><h1>Encontrá lo que necesitás</h1><p>Podés consultar productos, precios y comercios sin iniciar sesión. Para confirmar una compra necesitarás una cuenta y una dirección de entrega.</p></section>
+  <div class="market-controls"><div class="market-tabs" role="group" aria-label="Qué querés explorar"><button type="button" class="market-tab selected" data-vista="productos" aria-pressed="true">Productos</button><button type="button" class="market-tab" data-vista="negocios" aria-pressed="false">Negocios</button></div><form id="buscar" class="market-search"><label for="filtro">Buscar</label><input type="search" id="filtro" placeholder="Nombre de producto"/><button class="role-btn primary" type="submit">Buscar</button></form></div>
+  <p id="mensaje" role="status" class="role-note">Consultando el catálogo...</p>
+  <div id="resultados" class="role-grid" aria-live="polite"></div>
+  <section class="market-cart"><div><strong>Tu selección</strong><p id="carrito-resumen">Todavía no agregaste productos.</p></div><a id="continuar" class="role-btn primary" href="/login?next=%2Fcliente%2Fcarrito">Continuar compra</a></section>
+  <p class="market-footnote">El carrito es temporal y se guarda solo en esta pestaña. Los precios y el stock se vuelven a validar cuando confirmás la compra.</p>
+</main>
+</body></html>
+<script>
+ import {listarProductos} from '../services/productos.js';
+ import {buscarNegocios} from '../services/negocios.js';
+ import {agregarCarrito,leerCarrito} from '../services/carrito.js';
+ import {getToken} from '../services/auth.js';
+ const $=s=>document.querySelector(s),resultados=$('#resultados'),mensaje=$('#mensaje');
+ const pesos=new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:2});
+ let vista='productos';
+ const crear=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+ function actualizarCarrito(){const items=leerCarrito();const cantidad=items.reduce((s,p)=>s+Number(p.cantidad||0),0);$('#carrito-resumen').textContent=cantidad?`${cantidad} producto(s) agregados. El total se revisará al confirmar.`:'Todavía no agregaste productos.';$('#continuar').href=getToken()?'/cliente/carrito':'/login?next=%2Fcliente%2Fcarrito'}
+ function tarjetaProducto(p){const a=crear('article','role-card');const marca=crear('span','role-eyebrow',p.nombreNegocio||`Negocio #${p.negocioId}`);const h=crear('h2','',p.nombre||`Producto #${p.id}`);const d=crear('p','',p.descripcion||'Sin descripción');const precio=crear('div','role-price',pesos.format(Number(p.precio)||0));const stock=crear('p','',`Disponible: ${p.stock??0}`);const boton=crear('button','role-btn primary','Agregar al carrito');boton.type='button';boton.disabled=Number(p.stock)<=0;boton.addEventListener('click',()=>{try{agregarCarrito(p);actualizarCarrito();mensaje.className='role-alert';mensaje.textContent=`Agregaste ${p.nombre} al carrito.`}catch(err){mensaje.className='role-alert error';mensaje.textContent=err.message}});a.append(marca,h,d,precio,stock,boton);return a}
+ function tarjetaNegocio(n){const a=crear('article','role-card');const h=crear('h2','',n.nombre||`Negocio #${n.id}`);const d=crear('p','',n.descripcion||'Negocio registrado');const link=crear('button','role-btn','Ver productos');link.type='button';link.addEventListener('click',()=>{vista='productos';$('#filtro').value='';marcarVista();cargar(String(n.id))});a.append(h,d,link);return a}
+ function marcarVista(){document.querySelectorAll('[data-vista]').forEach(b=>{const sel=b.dataset.vista===vista;b.classList.toggle('selected',sel);b.setAttribute('aria-pressed',String(sel))});$('#filtro').placeholder=vista==='productos'?'Nombre o descripción del producto':'Nombre del negocio'}
+ async function cargar(negocioId=''){
+   resultados.replaceChildren();mensaje.className='role-note';mensaje.textContent='Consultando...';
+   try{
+     let datos=[];
+     if(vista==='negocios'){datos=await buscarNegocios($('#filtro').value.trim());if(!Array.isArray(datos))throw new Error('No se pudo leer el listado de negocios.');for(const n of datos)resultados.append(tarjetaNegocio(n));}
+     else {const texto=$('#filtro').value.trim();for(let page=1;page<=20;page++){const r=await listarProductos({page,limit:100,texto});datos.push(...(r?.data||[]));if(page>=Math.max(1,Number(r?.meta?.totalPages)||1))break;}if(negocioId)datos=datos.filter(p=>String(p.negocioId)===negocioId);for(const p of datos)resultados.append(tarjetaProducto(p));}
+     mensaje.textContent=datos.length?`${datos.length} resultado(s)`:'No encontramos resultados para esta búsqueda.';
+   }catch(error){mensaje.className='role-alert error';mensaje.textContent=error.message;}
+ }
+ document.querySelectorAll('[data-vista]').forEach(b=>b.addEventListener('click',()=>{vista=b.dataset.vista;$('#filtro').value='';marcarVista();cargar()}));
+ $('#buscar').addEventListener('submit',e=>{e.preventDefault();cargar()});
+ actualizarCarrito();marcarVista();cargar();
+</script>
+<style>
+ body.public-market{--role-accent:#2457ed;--role-dark:#1d4fd1;--role-soft:#e9efff;margin:0;background:#f5f7fb;font-family:system-ui,sans-serif;color:#152747;min-height:100vh}
+ .market-header{height:auto;min-height:76px;padding:14px clamp(18px,5vw,70px);display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;background:#fff;border-bottom:1px solid #e4e9f2}
+ .market-header nav{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:13px;font-weight:750}.market-header nav a{padding:9px 12px}.market-cta{background:#2457ed;border-radius:9px;color:#fff!important}
+ .market-brand{text-decoration:none;display:inline-flex;align-items:center;gap:8px;font-size:21px;font-weight:850;color:#142a4e}.market-symbol{width:37px;height:37px;border-radius:10px;display:grid;place-items:center;background:#2457ed;color:white}.market-brand strong{color:#2457ed}
+ .market-main{max-width:1200px;margin:0 auto;padding:44px 24px 65px}.market-kicker{font-size:11px;color:#2d5ee8;font-weight:850;letter-spacing:.12em}.market-intro h1{font-size:clamp(32px,4vw,49px);letter-spacing:-.05em;margin:12px 0}.market-intro p{max-width:720px;line-height:1.65;color:#65758f;font-size:15px}
+ .market-controls{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-top:34px}.market-tabs{display:flex;gap:8px}.market-tab{cursor:pointer;background:white;border:1px solid #d5e0ef;border-radius:10px;padding:12px 19px;color:#556b87;font-weight:800}.market-tab.selected{background:#2457ed;color:white;border-color:#2457ed}.market-search{display:flex;align-items:flex-end;gap:9px;flex-wrap:wrap}.market-search label{font-size:12px;color:#425b80;font-weight:750}.market-search input{padding:12px;border:1px solid #cbd8ed;border-radius:9px;min-width:min(300px,70vw)}
+ #resultados{margin-top:24px}.market-cart{background:#fff;border:1px solid #dce5f0;border-radius:16px;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-top:33px;padding:22px}.market-cart strong{font-size:17px}.market-cart p{margin:7px 0 0;color:#65758f;font-size:13px}.market-footnote{color:#78869a;font-size:12px;line-height:1.6;margin-top:12px}
+ @media(max-width:620px){.market-search{width:100%}.market-search input{min-width:0;flex:1}.market-main{padding:30px 17px 50px}}
+</style>

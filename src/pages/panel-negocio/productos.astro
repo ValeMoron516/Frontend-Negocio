@@ -67,7 +67,12 @@ import RoleLayout from '../../layouts/RoleLayout.astro';
     try{[negocios,categorias]=await Promise.all([misNegocios(),listarTodasCategorias()]);
       const sel=$('#negocio');sel.replaceChildren();sel.add(new Option('Elegí tu negocio',''));negocios.forEach(n=>sel.add(new Option(n.nombre,String(n.id))));
       const cat=$('#categoria');cat.replaceChildren();cat.add(new Option('Elegí una categoría',''));categorias.forEach(c=>cat.add(new Option(c.nombre,String(c.id))));
-      if(negocios.length){sel.value=String(negocios[0].id);await cargar()}else decir('No tenés comercios asignados a tu cuenta.');
+      if(negocios.length){
+        const solicitado = new URLSearchParams(location.search).get('negocio');
+        const permitido = negocios.find(n => String(n.id) === solicitado);
+        sel.value = String(permitido?.id ?? negocios[0].id);
+        await cargar();
+      }else decir('No tenés comercios asignados a tu cuenta.');
     }catch(e){decir(e.message,true)}
   }iniciar();
 </script>

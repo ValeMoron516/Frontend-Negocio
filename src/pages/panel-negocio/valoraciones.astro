@@ -36,6 +36,11 @@ import RoleLayout from '../../layouts/RoleLayout.astro';
    const vacio=document.createElement('option');vacio.value='';vacio.textContent='Elegí tu comercio';select.append(vacio);
    for(const n of negocios){const option=document.createElement('option');option.value=n.id;option.textContent=n.nombre;select.append(option)}
    if(!negocios.length){select.options[0].textContent='Tu cuenta no tiene negocios asignados';}
+   const solicitado = new URLSearchParams(location.search).get('negocio');
+   if (solicitado && negocios.some(n => String(n.id) === solicitado)) {
+     select.value = solicitado;
+     document.querySelector('#buscar').requestSubmit();
+   }
   }catch(err){select.options[0].textContent='Error al cargar negocios';const aviso=document.querySelector('#aviso');if(aviso)aviso.textContent=err.message}
  }
  // RoleLayout redirects if the user is unauthenticated; a server guard also protects /mios.

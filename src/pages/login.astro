@@ -4,9 +4,9 @@ import '../styles/global.css';
 <html lang="es"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Ingresar | NegocioApp</title></head>
 <body class="auth-screen"><main class="auth-card">
  <a href="/" class="auth-brand">▣ Negocio<strong>App</strong></a>
- <h1>Iniciar sesión</h1><p>Accedé a tus compras, comercios o administración con tu cuenta.</p>
+ <h1>Iniciar sesión</h1><p>Una sola cuenta para comprar y, si estás autorizado, gestionar tus negocios.</p>
  <form id="form"><label>Correo electrónico<input type="email" name="email" autocomplete="username" required/></label><label>Contraseña<input type="password" name="password" autocomplete="current-password" required/></label><button id="submit" type="submit">Ingresar</button></form>
- <p id="mensaje" role="alert"></p><p>¿No tenés una cuenta? <a href="/registro">Registrate como cliente</a></p>
+ <p id="mensaje" role="alert"></p><p>¿No tenés una cuenta? <a href="/registro">Creá tu cuenta</a></p><p>¿Tenés un comercio? <a href="/comerciantes">Consultá el acceso para propietarios</a></p>
  </main></body></html>
 <script>
  import {login} from '../services/auth.js';

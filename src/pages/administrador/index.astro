@@ -1,6 +1,7 @@
 ---
 import RoleLayout from '../../layouts/RoleLayout.astro';
 const accesos=[
+  {titulo:'Solicitudes de negocios',desc:'Revisar, aprobar o rechazar nuevos comercios.',href:'/administrador/solicitudes-negocio',simbolo:'✓'},
   {titulo:'Usuarios',desc:'Cuentas y datos básicos.',href:'/usuarios',simbolo:'♙'},
   {titulo:'Roles',desc:'Roles disponibles en el sistema.',href:'/roles',simbolo:'◇'},
   {titulo:'Negocios',desc:'Comercios registrados y propietarios.',href:'/negocios',simbolo:'⌂'},
@@ -19,5 +20,5 @@ const accesos=[
   <div class="role-grid">
     {accesos.map(a=><a class="quick-card" href={a.href}><span class="quick-icon" aria-hidden="true">{a.simbolo}</span><strong>{a.titulo}</strong><p>{a.desc}</p><span class="quick-action">Abrir módulo <span aria-hidden="true">↗</span></span></a>)}
   </div>
-  <div class="role-bottom-tip"><strong>Aviso de seguridad:</strong> la navegación del Administrador es de demostración. No protege recursos del backend ni comprueba la identidad del usuario. Excepto el CRUD de Productos ya existente, los nuevos módulos son de consulta únicamente. No utilices datos reales o publiques este frontend sin autorización de servidor.</div>
+  <div class="role-bottom-tip"><strong>Seguridad:</strong> las aprobaciones y otras operaciones requieren cuenta de administrador y verificaciones del servidor. Las modificaciones afectan a la base conectada; trabajá primero con PostgreSQL local.</div>
 </RoleLayout>

@@ -38,3 +38,16 @@
 .role-btn.danger{border-color:#edcbc8;color:#b3362b;background:#fff7f6}
 .role-btn.danger:hover{background:#fdeceb}
 .role-result h2{margin-top:0;margin-bottom:14px;font-size:19px}
+
+/* Selector de perfiles: aparece solo para roles autorizados por /auth/me */
+.role-mode-switch{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:7px;margin-left:auto;font-size:12px;color:#66768e;font-weight:700}
+.role-mode-switch a{display:inline-flex;padding:8px 11px;border:1px solid #d7e3ef;border-radius:9px;background:#f3f7ff;color:#2454c4;font-size:12px;font-weight:800;text-decoration:none}
+.role-mode-switch a:hover{background:#e5eefe}
+.role-mode-switch[hidden],.role-mode-switch a[hidden],#cliente-mis-negocios[hidden]{display:none!important}
+@media(max-width:760px){.role-mode-switch{order:3;width:100%;justify-content:flex-start;margin-left:0}}
+
+/* Valoraciones accesibles desde compras entregadas */
+.rating-choice.is-selected{border-color:#6c92f6;box-shadow:0 0 0 2px #3264e822}
+#valoraciones-formulario[hidden],#valorables[hidden]{display:none!important}
+#valoraciones-opiniones:empty{display:none}
+#valoraciones-opiniones .role-card{margin:9px 0}

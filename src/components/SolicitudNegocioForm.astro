@@ -1,0 +1,45 @@
+<section class="role-result">
+  <h2>Registrar un nuevo negocio</h2>
+  <p class="role-note">Completá una solicitud para cada negocio o emprendimiento. Un administrador deberá aprobarla antes de que puedas vender.</p>
+  <form id="solicitud-negocio-form" class="role-grid">
+    <label class="role-field">Nombre del negocio<input id="sn-nombre" maxlength="150" minlength="2" required placeholder="Ej.: Mi Almacén" /></label>
+    <label class="role-field">Descripción<textarea id="sn-descripcion" maxlength="2000" rows="3" placeholder="¿Qué ofrecés?" style="width:100%"></textarea></label>
+    <div class="role-actions" style="align-items:end"><button class="role-btn primary" id="sn-enviar" type="submit">Enviar solicitud</button></div>
+  </form>
+  <p id="sn-aviso" class="role-note" role="status"></p>
+</section>
+<section class="role-result">
+  <h2>Mis solicitudes</h2>
+  <p class="role-note">Solo se muestran tus propias solicitudes. Si una fue rechazada, podés presentar otra con los datos corregidos.</p>
+  <button type="button" id="sn-recargar" class="role-btn">Actualizar solicitudes</button>
+  <div id="sn-lista" class="role-grid" style="margin-top:14px"></div>
+</section>
+<script>
+ import {misSolicitudes,enviarSolicitud} from '../services/solicitudes-negocio.js';
+ const $=s=>document.querySelector(s);
+ const aviso=$('#sn-aviso'),lista=$('#sn-lista');
+ const estadoNombre={PENDIENTE:'Pendiente de revisión',APROBADA:'Aprobada',RECHAZADA:'Rechazada'};
+ function nodo(etiqueta,texto,clase=''){const n=document.createElement(etiqueta);n.textContent=texto;n.className=clase;return n;}
+ async function cargar(){lista.replaceChildren(nodo('p','Consultando solicitudes...','role-note'));
+  try{const datos=await misSolicitudes();lista.replaceChildren();
+   if(!datos.length){lista.append(nodo('p','Todavía no presentaste solicitudes.','role-note'));return;}
+   for(const s of datos){const tarjeta=nodo('article','','role-card');
+    tarjeta.append(nodo('h3',s.nombre),nodo('p',estadoNombre[s.estado]||s.estado,'role-note'));
+    if(s.descripcion)tarjeta.append(nodo('p',s.descripcion));
+    if(s.motivoRechazo)tarjeta.append(nodo('p','Motivo del rechazo: '+s.motivoRechazo,'role-note'));
+    if(s.estado==='APROBADA' && s.negocioAprobadoId){const a=nodo('a','Administrar negocio','role-btn');
+      a.href='/panel-negocio?negocio='+encodeURIComponent(s.negocioAprobadoId);tarjeta.append(a);}
+    lista.append(tarjeta);
+   }
+  }catch(e){lista.replaceChildren(nodo('p',e.message,'role-alert error'));}}
+ $('#sn-recargar').addEventListener('click',cargar);
+ $('#solicitud-negocio-form').addEventListener('submit',async e=>{e.preventDefault();
+  const button=$('#sn-enviar');button.disabled=true;aviso.textContent='Enviando solicitud...';
+  try{await enviarSolicitud({nombre:$('#sn-nombre').value.trim(),descripcion:$('#sn-descripcion').value.trim()});
+    aviso.className='role-note';aviso.textContent='Solicitud registrada. Esperá la revisión administrativa.';
+    e.target.reset();await cargar();
+  }catch(e){aviso.className='role-alert error';aviso.textContent=e.message;}
+  finally{button.disabled=false;}
+ });
+ cargar();
+</script>

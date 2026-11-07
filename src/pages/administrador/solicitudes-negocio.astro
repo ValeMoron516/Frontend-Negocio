@@ -1,0 +1,48 @@
+---
+import RoleLayout from '../../layouts/RoleLayout.astro';
+---
+<RoleLayout role="admin" title="Solicitudes de negocios">
+  <div class="role-heading"><div><span class="role-eyebrow">Verificación de comerciantes</span><h1>Solicitudes de negocios</h1>
+  <p>Revisá cada nuevo comercio antes de habilitarlo. La aprobación asigna CLIENTE y NEGOCIO al propietario, sin borrar sus roles previos.</p></div></div>
+  <form id="sn-filtrar" class="role-toolbar"><label class="role-field">Estado
+    <select id="sn-filtro"><option value="PENDIENTE">Pendientes</option><option value="">Todas</option>
+    <option value="APROBADA">Aprobadas</option><option value="RECHAZADA">Rechazadas</option></select></label>
+    <button class="role-btn primary">Consultar solicitudes</button></form>
+  <p id="sn-aviso" role="status" class="role-note"></p>
+  <div id="sn-resultados" class="role-grid"></div>
+</RoleLayout>
+<script>
+ import {listarSolicitudes,aprobarSolicitud,rechazarSolicitud} from '../../services/solicitudes-negocio.js';
+ const $=s=>document.querySelector(s),salida=$('#sn-resultados'),aviso=$('#sn-aviso');
+ const nodo=(tipo,texto,clase='')=>{const n=document.createElement(tipo);n.textContent=texto;n.className=clase;return n;};
+ async function cargar(){aviso.textContent='Consultando solicitudes...';salida.replaceChildren();
+  try{const registros=await listarSolicitudes($('#sn-filtro').value);aviso.textContent=registros.length+' solicitud(es).';
+   for(const s of registros){const tarjeta=nodo('article','','role-card');
+     tarjeta.append(nodo('h3',s.nombre),nodo('p',`Solicitud #${s.id} · Cuenta #${s.solicitanteId} · ${s.estado}`,'role-note'));
+     if(s.descripcion)tarjeta.append(nodo('p',s.descripcion));
+     if(s.motivoRechazo)tarjeta.append(nodo('p','Motivo: '+s.motivoRechazo,'role-note'));
+     if(s.estado==='PENDIENTE'){
+       const acciones=nodo('div','','role-actions'),aprobar=nodo('button','Aprobar negocio','role-btn primary');
+       aprobar.type='button';const rechazar=nodo('button','Rechazar','role-btn');rechazar.type='button';
+       aprobar.addEventListener('click',async()=>{
+         if(!confirm(`¿Aprobar "${s.nombre}"? Se habilitará el comercio pendiente y se otorgará el rol NEGOCIO a su propietario.`))return;
+         aprobar.disabled=true;rechazar.disabled=true;
+         try{await aprobarSolicitud(s.id);aviso.textContent='Negocio aprobado correctamente.';await cargar();}
+         catch(e){aviso.className='role-alert error';aviso.textContent=e.message;aprobar.disabled=false;rechazar.disabled=false;}
+       });
+       rechazar.addEventListener('click',async()=>{
+         const motivo=prompt('Motivo del rechazo (obligatorio):');if(motivo===null)return;
+         if(!motivo.trim()){alert('Debés indicar un motivo.');return;}
+         aprobar.disabled=true;rechazar.disabled=true;
+         try{await rechazarSolicitud(s.id,motivo.trim());aviso.textContent='Solicitud rechazada.';await cargar();}
+         catch(e){aviso.className='role-alert error';aviso.textContent=e.message;aprobar.disabled=false;rechazar.disabled=false;}
+       });
+       acciones.append(aprobar,rechazar);tarjeta.append(acciones);
+     }
+     salida.append(tarjeta);
+   }
+   if(!registros.length)salida.append(nodo('p','No hay solicitudes con ese estado.','role-note'));
+  }catch(e){aviso.className='role-alert error';aviso.textContent=e.message;}}
+ $('#sn-filtrar').addEventListener('submit',e=>{e.preventDefault();cargar()});
+ cargar();
+</script>
