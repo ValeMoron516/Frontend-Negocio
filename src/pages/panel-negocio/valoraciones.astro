@@ -1,0 +1,48 @@
+---
+import RoleLayout from '../../layouts/RoleLayout.astro';
+---
+<RoleLayout role="negocio" title="Valoraciones recibidas">
+ <div class="role-heading"><div><span class="role-eyebrow">Reputación</span><h1>Valoraciones recibidas</h1><p>Consultá las opiniones sobre tu comercio y sus productos. Esta sección es de solo lectura.</p></div></div>
+ <form id="buscar" class="role-toolbar"><label class="role-field">Mis negocios<select id="negocio" required><option value="">Cargando mis negocios...</option></select></label><button class="role-btn primary">Consultar valoraciones</button></form>
+ <p class="role-note">Solo podés consultar negocios asociados a tu cuenta.</p><div id="aviso" role="status"></div>
+ <div class="role-result"><h2>Opiniones del negocio</h2><div id="opinionesNegocio" class="role-grid"></div></div>
+ <div class="role-result"><h2>Opiniones de los productos</h2><div id="opinionesProductos" class="role-grid"></div></div>
+</RoleLayout>
+<script>
+ import {listarValoracionesNegocio} from '../../services/valoraciones-negocios.js';
+ import {listarValoracionesProducto} from '../../services/valoraciones-productos.js';
+ import {listarProductos} from '../../services/productos.js';
+ import {obtenerNegocio} from '../../services/negocios.js';
+ const $=s=>document.querySelector(s),msg=$('#aviso');
+ const status=(t,error=false)=>{msg.className=error?'role-alert error':'role-note';msg.textContent=t};
+ function card(contenedor,titulo,texto,sub){const a=document.createElement('article');a.className='role-card';const h=document.createElement('h2');h.textContent=titulo;const p=document.createElement('p');p.textContent=texto;const x=document.createElement('p');x.textContent=sub;a.append(h,p,x);contenedor.append(a)}
+ async function todosProductos(){const items=[];for(let page=1;page<=200;page++){const res=await listarProductos({page,limit:100});items.push(...(res?.data||[]));const meta=res?.meta||{};if(page>=Number(meta.totalPages||1))return items;}throw new Error('Se alcanzó el límite de paginación; revisá la cantidad total de productos.')}
+ $('#buscar').addEventListener('submit',async e=>{e.preventDefault();$('#opinionesNegocio').replaceChildren();$('#opinionesProductos').replaceChildren();status('Consultando...');try{
+  const id=$('#negocio').value;const [n,v,p]=await Promise.all([obtenerNegocio(id),listarValoracionesNegocio(id),todosProductos()]);const propios=p.filter(x=>String(x.negocioId)===String(id));
+  for(const x of v)card($('#opinionesNegocio'),`${x.estrellas}/5 ★`,x.comentario||'Sin comentario',`Cliente #${x.clienteId}`);
+  if(!v.length)$('#opinionesNegocio').textContent='Sin valoraciones para este negocio.';
+  const res=await Promise.allSettled(propios.map(x=>listarValoracionesProducto(x.id)));
+  let count=0,errors=0;res.forEach((r,i)=>{if(r.status==='rejected'){errors++;return;}for(const item of r.value||[]){count++;card($('#opinionesProductos'),`${propios[i].nombre}: ${item.estrellas}/5 ★`,item.comentario||'Sin comentario',`Usuario #${item.usuarioId}`)}});
+  if(!count)$('#opinionesProductos').textContent='Sin valoraciones de productos registradas.';
+  status(`${n.nombre}: ${v.length} opiniones del negocio y ${count} de productos.${errors?` ${errors} consultas de producto fallaron.`:''}`);
+ }catch(err){status(err.message,true)}});
+</script>
+
+<script>
+ import {misNegocios} from '../../services/negocios.js';
+ const select=document.querySelector('#negocio');
+ async function cargarNegocios(){
+  try{const negocios=await misNegocios();select.replaceChildren();
+   const vacio=document.createElement('option');vacio.value='';vacio.textContent='Elegí tu comercio';select.append(vacio);
+   for(const n of negocios){const option=document.createElement('option');option.value=n.id;option.textContent=n.nombre;select.append(option)}
+   if(!negocios.length){select.options[0].textContent='Tu cuenta no tiene negocios asignados';}
+   const solicitado = new URLSearchParams(location.search).get('negocio');
+   if (solicitado && negocios.some(n => String(n.id) === solicitado)) {
+     select.value = solicitado;
+     document.querySelector('#buscar').requestSubmit();
+   }
+  }catch(err){select.options[0].textContent='Error al cargar negocios';const aviso=document.querySelector('#aviso');if(aviso)aviso.textContent=err.message}
+ }
+ // RoleLayout redirects if the user is unauthenticated; a server guard also protects /mios.
+ cargarNegocios();
+</script>

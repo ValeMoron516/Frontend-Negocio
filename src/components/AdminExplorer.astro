@@ -1,0 +1,32 @@
+---
+import RoleLayout from '../layouts/RoleLayout.astro';
+import '../styles/admin-consultas.css';
+import { modulosAdmin } from '../config/admin-modulos.js';
+const { clave } = Astro.props;
+const m = modulosAdmin[clave];
+if (!m) throw new Error(`Módulo administrativo desconocido: ${clave}`);
+---
+<RoleLayout role="admin" title={m.titulo}>
+  <div class="role-heading"><div><span class="role-eyebrow">{m.seccion}</span><h1>{m.titulo}</h1><p>{m.subtitulo}</p></div><a class="role-btn" href="/administrador">← Administración</a></div>
+  <div class="admin-stat-row">
+    <div class="admin-stat"><small>Registros encontrados</small><strong id="admin-contador">—</strong></div>
+    <div class="admin-stat"><small>Página actual</small><strong id="admin-pagina">1</strong></div>
+    <div class="admin-stat"><small>Modo de acceso</small><strong style="font-size:17px">Solo lectura</strong></div>
+  </div>
+  <section class="admin-panel" data-admin-modulo={clave} aria-labelledby="admin-explorer-title">
+    <div class="admin-tools"><div><h2 id="admin-explorer-title">Listado</h2><p>Consultas al backend real, sin crear, editar ni eliminar registros.</p></div>
+      <label class="admin-control">Por página<select id="admin-limite"><option value="10">10</option><option value="20">20</option><option value="50">50</option></select></label>
+    </div>
+    {m.filtro && <form class="admin-form" id="admin-filtrar">
+      <label class="admin-control">{m.filtroEtiqueta}<input id="admin-filtro" type="text" placeholder={m.filtroPlaceholder} autocomplete="off" /></label>
+      <button type="submit" class="admin-button">Buscar</button>
+      <button type="button" id="admin-limpiar" class="admin-button secondary">Limpiar</button>
+    </form>}
+    <div id="admin-estado" class="admin-status" role="status" aria-live="polite">Consultando datos...</div>
+    <div class="admin-table-wrap"><table class="admin-table"><thead><tr>{m.columnas.map(c => <th scope="col">{c[1]}</th>)}</tr></thead><tbody id="admin-tabla"></tbody></table></div>
+    <div class="admin-pagebar"><p id="admin-resumen">—</p><div class="admin-buttons"><button class="admin-button secondary" id="admin-anterior" type="button">← Anterior</button><button class="admin-button secondary" id="admin-siguiente" type="button">Siguiente →</button></div></div>
+  </section>
+  {m.detalle && <section class="admin-panel"><h2>Consultar por ID</h2><p>{m.detalleAyuda}</p><form id="admin-detalle-form" class="admin-form"><label class="admin-control">{m.detalleLabel}<input id="admin-detalle-id" min="1" step="1" type="number" required placeholder="Ej.: 1" /></label><button class="admin-button" type="submit">Consultar</button></form><div id="admin-detalle-estado" class="admin-status" aria-live="polite"></div><dl id="admin-detalle-datos" class="admin-detail" hidden></dl></section>}
+  <div class="admin-note"><strong>Versión de demostración.</strong> Estas consultas no representan permisos reales. Los endpoints del backend no exigen todavía autenticación. No publiques ni uses esta interfaz con datos sensibles hasta implementar control de acceso en Spring Boot. {m.tipo === 'lista' ? 'Si el backend devuelve muchos registros, esta pantalla los pagina en el navegador; para grandes volúmenes se necesitará paginación en el servidor.' : ''}</div>
+</RoleLayout>
+<script>import '../scripts/admin-explorer.js';</script>

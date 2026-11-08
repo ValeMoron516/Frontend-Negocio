@@ -1,0 +1,78 @@
+---
+import RoleLayout from '../../layouts/RoleLayout.astro';
+---
+<RoleLayout role="negocio" title="Ventas del negocio">
+ <div class="role-heading"><div><span class="role-eyebrow">Ventas y pedidos</span><h1>Ventas del negocio</h1><p>Consultá pedidos por estado y abrí el detalle de cada operación. El seguimiento del reparto pertenece a DeliveryApp.</p></div></div>
+ <form id="buscar" class="role-toolbar"><label class="role-field">Mis negocios<select id="negocio" required><option value="">Cargando mis negocios...</option></select></label><label class="role-field">Estado<select id="estado"><option value="">Todos</option><option value="PENDIENTE">Pendiente</option><option value="PAGADO">Pagado</option><option value="ENVIADO">Enviado</option><option value="ENTREGADO">Entregado</option><option value="CANCELADO">Cancelado</option></select></label><button class="role-btn primary">Consultar ventas</button></form>
+ <p class="role-note">El servidor devuelve solamente las ventas del negocio seleccionado si sos su propietario.</p>
+ <div id="aviso" role="status"></div><div class="role-result"><h2 id="resumen">Ventas registradas</h2><div class="role-table-wrap" id="tabla"></div></div>
+ <section class="role-result" id="detalleBox" hidden><h2 id="detalleTitulo">Detalle de venta</h2><p id="detalleMeta" class="role-note"></p><div class="role-table-wrap" id="detalle"></div>
+  <div id="acciones-estado" class="role-actions" style="margin-top:16px"></div>
+  <p class="role-note">Los estados se registran manualmente en la base local. Esta pantalla no cobra pagos ni confirma una entrega externa. La integración con DeliveryApp queda pendiente.</p>
+ </section>
+</RoleLayout>
+<script>
+ import {listarVentasNegocio,cambiarEstadoVenta} from '../../services/ventas.js';
+ import {listarDetallesVenta} from '../../services/detalles-venta.js';
+ import {obtenerNegocio} from '../../services/negocios.js';
+ const $=s=>document.querySelector(s),msg=$('#aviso'),pesos=new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS'});
+ let ventasPropias=[];
+ const decir=(texto,error=false)=>{msg.className=error?'role-alert error':'role-note';msg.textContent=texto};
+ function celda(tr,texto){const td=document.createElement('td');td.textContent=String(texto??'—');tr.append(td);return td}
+ function tabla(columnas,contenedor){const t=document.createElement('table');t.className='role-table';const thead=document.createElement('thead'),h=document.createElement('tr');columnas.forEach(v=>{const th=document.createElement('th');th.textContent=v;h.append(th)});thead.append(h);t.append(thead);const body=document.createElement('tbody');t.append(body);contenedor.replaceChildren(t);return body}
+ async function detalleVenta(v){$('#detalleBox').hidden=false;$('#detalleTitulo').textContent=`Venta #${v.id}`;$('#detalleMeta').textContent=`Cliente #${v.usuarioId} · ${v.fechaVenta||'Sin fecha'} · Estado: ${v.estado} · Total: ${pesos.format(Number(v.total)||0)}`;$('#detalle').textContent='Consultando detalles...';pintarAcciones(v);try{
+  const detalles=await listarDetallesVenta(v.id);const items=Array.isArray(detalles)&&detalles.length?detalles:(v.productos||[]);if(!items.length){$('#detalle').textContent='Esta venta no tiene detalles registrados.';return}
+  const body=tabla(['Producto','Cantidad','Precio unitario','Subtotal'], $('#detalle'));
+  for(const d of items){const tr=document.createElement('tr');celda(tr,d.nombreProducto||d.nombre||`Producto #${d.productoId}`);celda(tr,d.cantidad);celda(tr,pesos.format(Number(d.precioUnitario)||0));celda(tr,pesos.format(Number(d.cantidad||0)*Number(d.precioUnitario||0)));body.append(tr)}
+ }catch(err){$('#detalle').textContent=err.message;}}
+ function render(){const filtro=$('#estado').value.toUpperCase();const v=ventasPropias.filter(x=>!filtro||String(x.estado||'').toUpperCase()===filtro);$('#resumen').textContent=`${ventasPropias.length} venta(s) del comercio · ${v.length} con este filtro`;$('#detalleBox').hidden=true;
+  if(!v.length){$('#tabla').textContent='No hay ventas para el estado seleccionado.';return}
+  const body=tabla(['Venta','Fecha','Cliente','Estado','Total','Detalle'],$('#tabla'));
+  for(const x of v){const tr=document.createElement('tr');celda(tr,`#${x.id}`);celda(tr,x.fechaVenta);celda(tr,`#${x.usuarioId}`);celda(tr,x.estado);celda(tr,pesos.format(Number(x.total)||0));const b=document.createElement('button');b.className='role-btn';b.type='button';b.textContent='Ver detalle';b.addEventListener('click',()=>detalleVenta(x));const td=document.createElement('td');td.append(b);tr.append(td);body.append(tr)}
+ }
+
+ const transiciones={
+  PENDIENTE:[['PAGADO','Registrar pago manual'],['CANCELADO','Cancelar pedido']],
+  PAGADO:[['ENVIADO','Marcar como enviado'],['CANCELADO','Cancelar y reponer stock']],
+  ENVIADO:[['ENTREGADO','Registrar entrega manual']]
+ };
+ function pintarAcciones(v){
+  const acciones=$('#acciones-estado');acciones.replaceChildren();
+  for(const [nuevo,etiqueta] of transiciones[String(v.estado||'').trim().toUpperCase()]||[]){
+   const b=document.createElement('button');b.type='button';b.className='role-btn'+(nuevo==='CANCELADO'?'':' primary');b.textContent=etiqueta;
+   b.addEventListener('click',async()=>{
+     const advertencia=nuevo==='PAGADO'?'Esto solo registra el pago manualmente. NO se cobra dinero.':
+       nuevo==='ENTREGADO'?'Esto declara la entrega para habilitar valoraciones. Verificá la recepción antes.':
+       nuevo==='CANCELADO'?'Esto cancelará la venta y repondrá stock si corresponde.':'Confirmá que el envío efectivamente salió del negocio.';
+     if(!confirm(`Venta #${v.id}: ${etiqueta}. ${advertencia} ¿Confirmar?`))return;
+     acciones.querySelectorAll('button').forEach(x=>x.disabled=true);
+     try{const cambiada=await cambiarEstadoVenta(v.id,nuevo);
+      ventasPropias=await listarVentasNegocio($('#negocio').value);
+      render();decir('Venta #'+v.id+' actualizada a '+cambiada.estado+'.');
+      await detalleVenta(cambiada);
+     }catch(e){decir('No se pudo cambiar el estado: '+e.message,true);pintarAcciones(v);}
+   });acciones.append(b);
+  }
+ }
+ $('#estado').addEventListener('change',render);
+ $('#buscar').addEventListener('submit',async e=>{e.preventDefault();decir('Consultando ventas...');$('#tabla').replaceChildren();$('#detalleBox').hidden=true;try{const id=$('#negocio').value;const [n,ventas]=await Promise.all([obtenerNegocio(id),listarVentasNegocio(id)]);ventasPropias=ventas;render();decir(`${n.nombre}: ventas consultadas correctamente.`)}catch(err){ventasPropias=[];decir(err.message,true)}});
+</script>
+
+<script>
+ import {misNegocios} from '../../services/negocios.js';
+ const select=document.querySelector('#negocio');
+ async function cargarNegocios(){
+  try{const negocios=await misNegocios();select.replaceChildren();
+   const vacio=document.createElement('option');vacio.value='';vacio.textContent='Elegí tu comercio';select.append(vacio);
+   for(const n of negocios){const option=document.createElement('option');option.value=n.id;option.textContent=n.nombre;select.append(option)}
+   if(!negocios.length){select.options[0].textContent='Tu cuenta no tiene negocios asignados';}
+   const solicitado = new URLSearchParams(location.search).get('negocio');
+   if (solicitado && negocios.some(n => String(n.id) === solicitado)) {
+     select.value = solicitado;
+     document.querySelector('#buscar').requestSubmit();
+   }
+  }catch(err){select.options[0].textContent='Error al cargar negocios';const aviso=document.querySelector('#aviso');if(aviso)aviso.textContent=err.message}
+ }
+ // RoleLayout redirects if the user is unauthenticated; a server guard also protects /mios.
+ cargarNegocios();
+</script>

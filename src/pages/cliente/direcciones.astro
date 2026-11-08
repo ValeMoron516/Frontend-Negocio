@@ -1,0 +1,41 @@
+---
+import RoleLayout from '../../layouts/RoleLayout.astro';
+---
+<RoleLayout role="cliente" title="Mis direcciones">
+ <div class="role-heading"><div><span class="role-eyebrow">Mi cuenta · Demo</span><h1>Mis direcciones</h1><p>Guardá domicilios para tus compras. El backend permite crear, consultar, editar y eliminar direcciones.</p></div></div>
+ <button class="role-btn primary" id="recargar" type="button">Actualizar mis direcciones</button>
+ <p class="role-note">Estas direcciones pertenecen a tu cuenta. Crear, editar o eliminar modifica solamente la base local configurada para pruebas.</p>
+ <div id="mensaje" role="status"></div>
+ <div class="role-grid" id="direcciones"></div>
+ <section class="role-result"><h2 id="tituloForm">Agregar dirección</h2>
+  <form id="editar" class="role-toolbar"><label class="role-field">Calle<input id="calle" required maxlength="120" /></label><label class="role-field">Número<input id="numero" required maxlength="20" /></label><label class="role-field">Ciudad<input id="ciudad" required maxlength="100" /></label><label class="role-field">Código postal<input id="cp" required maxlength="20" /></label><button type="submit" class="role-btn primary">Guardar dirección</button><button id="cancelar" type="button" class="role-btn" hidden>Cancelar edición</button></form>
+  <p class="role-note">Verificá los datos antes de guardar. Los cambios son reales en la base local de pruebas.</p>
+ </section>
+</RoleLayout>
+<script>
+ import {listarDireccionesUsuario,crearDireccion,actualizarDireccion,eliminarDireccion} from '../../services/direcciones.js';
+ import {currentUser} from '../../services/auth.js';
+ const $=s=>document.querySelector(s);let usuarioId=null,editando=null;
+ const mensaje=$('#mensaje'), cont=$('#direcciones');
+ const decir=(texto,error=false)=>{mensaje.className=error?'role-alert error':'role-note';mensaje.textContent=texto;};
+ function limpiar(){editando=null;$('#tituloForm').textContent='Agregar dirección';$('#editar').reset();$('#cancelar').hidden=true;}
+ async function cargar(){if(!usuarioId)return;cont.replaceChildren();decir('Cargando direcciones...');try{
+  const lista=await listarDireccionesUsuario(usuarioId);decir(`${lista.length} dirección(es) encontrada(s).`);
+  if(!lista.length)cont.textContent='Todavía no hay direcciones registradas para este usuario.';
+  for(const d of lista){const a=document.createElement('article');a.className='role-card';
+   const t=document.createElement('h2');t.textContent=`${d.calle} ${d.numero}`;
+   const p=document.createElement('p');p.textContent=`${d.ciudad} · CP ${d.codigoPostal}`;
+   const ops=document.createElement('div');ops.className='role-actions';
+   const editar=document.createElement('button');editar.className='role-btn';editar.textContent='Editar';editar.type='button';editar.addEventListener('click',()=>{editando=d.id;$('#tituloForm').textContent=`Editar dirección #${d.id}`;$('#calle').value=d.calle||'';$('#numero').value=d.numero||'';$('#ciudad').value=d.ciudad||'';$('#cp').value=d.codigoPostal||'';$('#cancelar').hidden=false;$('#calle').focus();});
+   const borrar=document.createElement('button');borrar.className='role-btn danger';borrar.textContent='Eliminar';borrar.type='button';borrar.addEventListener('click',async()=>{if(!confirm(`¿Eliminar la dirección ${d.calle} ${d.numero}? La acción modifica PostgreSQL.`))return;try{await eliminarDireccion(d.id);limpiar();await cargar()}catch(e){decir(e.message,true)}});
+   ops.append(editar,borrar);a.append(t,p,ops);cont.append(a);}
+ }catch(e){decir(e.message,true)}}
+ $('#recargar').addEventListener('click',cargar);
+ usuarioId=Number(currentUser()?.id)||null;if(usuarioId)cargar();else decir('Iniciá sesión para ver tus direcciones.',true);
+ $('#cancelar').addEventListener('click',limpiar);
+ $('#editar').addEventListener('submit',async e=>{e.preventDefault();if(!usuarioId){decir('Primero consultá un usuario actual.',true);return}
+  const datos={usuarioId,calle:$('#calle').value.trim(),numero:$('#numero').value.trim(),ciudad:$('#ciudad').value.trim(),codigoPostal:$('#cp').value.trim()};
+  if(!confirm(editando?'¿Guardar cambios en esta dirección?':'¿Registrar esta dirección en la base de datos?'))return;
+  try{if(editando)await actualizarDireccion(editando,datos);else await crearDireccion(datos);limpiar();await cargar()}catch(err){decir(err.message,true)}
+ });
+</script>

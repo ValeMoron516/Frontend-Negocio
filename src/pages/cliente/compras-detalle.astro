@@ -1,0 +1,61 @@
+---
+import RoleLayout from '../../layouts/RoleLayout.astro';
+---
+<RoleLayout role="cliente" title="Detalle de compra">
+ <div class="role-heading"><div><span class="role-eyebrow">Mis compras</span><h1>Detalle de compra</h1><p>Consultá tus productos y el estado de entrega.</p></div><a href="/cliente/compras" class="role-btn">Volver a mis compras</a></div>
+ <p id="aviso" role="status" class="role-note">Cargando...</p>
+ <section id="detalle" class="role-result"></section>
+ <section id="valorables" class="role-result" hidden>
+  <h2>¿Cómo fue tu compra?</h2><p class="role-note">Este pedido figura como entregado. Podés valorar sus productos y el comercio.</p>
+  <div id="valorar-productos" class="role-grid"></div>
+  <div id="valorar-negocio" class="role-actions" style="margin-top:16px"></div>
+ </section>
+</RoleLayout>
+<script>
+ import {misCompras} from '../../services/ventas.js';
+ import {listarDetallesVenta} from '../../services/detalles-venta.js';
+ const id=new URLSearchParams(location.search).get('venta');
+ const aviso=document.querySelector('#aviso'),contenedor=document.querySelector('#detalle'),zona=document.querySelector('#valorables');
+ const moneda=new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS'});
+ async function cargar(){
+  const ventaId=Number(id);
+  if(!Number.isSafeInteger(ventaId)||ventaId<1){aviso.textContent='Compra inválida.';return}
+  try{
+   // La lista pertenece al usuario autenticado; evitamos mostrar acciones en ventas ajenas.
+   const compras=await misCompras();
+   const v=(Array.isArray(compras)?compras:[]).find(c=>Number(c.id)===ventaId);
+   if(!v)throw new Error('No se encontró esta compra en tu historial.');
+   const items=await listarDetallesVenta(ventaId);
+   aviso.textContent=`Pedido #${v.id} · ${v.estado} · ${moneda.format(Number(v.total)||0)}`;
+   contenedor.replaceChildren();zona.hidden=true;
+   if(!Array.isArray(items)||!items.length){contenedor.textContent='Sin productos registrados.';return}
+   const tabla=document.createElement('table');tabla.className='role-table';
+   const head=document.createElement('thead');head.innerHTML='<tr><th>Producto</th><th>Cantidad</th><th>Precio unitario</th></tr>';tabla.append(head);
+   const cuerpo=document.createElement('tbody');
+   for(const x of items){const fila=document.createElement('tr');
+    for(const val of [x.nombreProducto||`Producto #${x.productoId}`,x.cantidad,moneda.format(Number(x.precioUnitario)||0)]){
+     const celda=document.createElement('td');celda.textContent=String(val);fila.append(celda);
+    }cuerpo.append(fila);
+   }tabla.append(cuerpo);contenedor.append(tabla);
+   if(String(v.estado||'').toUpperCase()!=='ENTREGADO'){
+    const nota=document.createElement('p');nota.className='role-note';nota.textContent='Las valoraciones se habilitarán cuando este pedido figure como entregado.';contenedor.append(nota);return;
+   }
+   zona.hidden=false;
+   const productos=document.querySelector('#valorar-productos'),negocio=document.querySelector('#valorar-negocio');
+   productos.replaceChildren();negocio.replaceChildren();
+   const usados=new Set();
+   for(const x of items){const pid=Number(x.productoId);if(!Number.isSafeInteger(pid)||pid<1||usados.has(pid))continue;usados.add(pid);
+    const card=document.createElement('article');card.className='role-card';
+    const titulo=document.createElement('h3');titulo.textContent=x.nombreProducto||`Producto #${pid}`;
+    const a=document.createElement('a');a.className='role-btn';a.textContent='Valorar producto';
+    a.href=`/cliente/valoraciones-productos?producto=${encodeURIComponent(pid)}&venta=${encodeURIComponent(ventaId)}`;
+    card.append(titulo,a);productos.append(card);
+   }
+   const nid=Number(v.negocioId);if(Number.isSafeInteger(nid)&&nid>0){
+    const a=document.createElement('a');a.className='role-btn primary';a.textContent='Valorar el comercio';
+    a.href=`/cliente/valoraciones-negocios?negocio=${encodeURIComponent(nid)}&venta=${encodeURIComponent(ventaId)}`;negocio.append(a);
+   }
+  }catch(error){aviso.className='role-alert error';aviso.textContent=error.message;contenedor.replaceChildren();zona.hidden=true}
+ }
+ cargar();
+</script>
