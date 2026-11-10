@@ -1,8 +1,0 @@
----
-import RoleLayout from '../layouts/RoleLayout.astro';
-import '../styles/admin-consultas.css';
----
-<RoleLayout role="admin" title="Direcciones">
-  <div class="role-heading"><div><span class="role-eyebrow">Administración / Privacidad</span><h1>Direcciones</h1><p>Este módulo se reserva para cuando existan permisos de acceso reales.</p></div><a class="role-btn" href="/administrador">← Administración</a></div>
-  <section class="admin-panel"><h2>Consulta temporalmente deshabilitada</h2><p>El backend permite obtener direcciones, pero todavía no comprueba que quien realiza la consulta sea el titular o un administrador autorizado. Mostrar domicilios de otras personas en una demostración no sería seguro.</p><div class="admin-note"><strong>Para habilitar este módulo:</strong> implementar inicio de sesión y autorización por usuario/rol en Spring Boot. No se realizó ninguna consulta a direcciones ni se modificaron datos.</div></section>
-</RoleLayout>
