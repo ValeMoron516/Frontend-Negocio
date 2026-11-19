@@ -1,33 +1,9 @@
-<div class="layout-principal">
-  <header class="barra-superior">
-    <div class="contenedor-header">
-      <div class="marca">
-        <span class="icono-marca">📦</span>
-        <h1>{{ tituloProyecto }}</h1>
-      </div>
-      <nav class="navegacion">
-        <a routerLink="/productos" routerLinkActive="activo" [routerLinkActiveOptions]="{ exact: true }">Listado</a>
-        <a routerLink="/productos/nuevo" routerLinkActive="activo">+ Nuevo Producto</a>
-
-        @if (authService.estaAutenticado()) {
-          <a routerLink="/login" routerLinkActive="activo" class="badge-jwt activo-jwt">
-            🔑 JWT: {{ authService.usuarioActual() }}
-          </a>
-        } @else {
-          <a routerLink="/login" routerLinkActive="activo" class="badge-jwt">
-            🔐 Login (JWT)
-          </a>
-        }
-      </nav>
-    </div>
-  </header>
-
-  <main class="contenido-principal">
-    <!-- Acá Angular inyecta el componente que corresponda según la ruta activa (app.routes.ts) -->
-    <router-outlet />
-  </main>
-
-  <footer class="pie-pagina">
-    <p>Proyecto Base Angular 22 + Spring Boot (Puerto 8000 + JWT) + PostgreSQL</p>
-  </footer>
+<div class="app-shell">
+ <header class="site-header"><a class="site-brand" routerLink="/"><img src="/branding/logo-negocio.png" alt="NegocioApp"/><span>Negocio<span class="brand-blue">App</span></span></a>
+ <nav class="site-nav" aria-label="Navegación principal">
+ <a routerLink="/" routerLinkActive="current" [routerLinkActiveOptions]="{exact:true}">Inicio</a><a routerLink="/productos" routerLinkActive="current">Catálogo</a>
+ <a routerLink="/panel-cliente" routerLinkActive="current">Cliente</a><a routerLink="/panel-negocio" routerLinkActive="current">Negocio</a><a routerLink="/panel-admin" routerLinkActive="current">Administrador</a>
+ <a routerLink="/login" class="login-button">Ingresar</a></nav></header>
+ <main class="main-area"><router-outlet /></main>
+ <footer class="site-footer"><strong>NegocioApp</strong><span>Plataforma web de negocios locales</span><span>Diseño compartido · Angular</span></footer>
 </div>
