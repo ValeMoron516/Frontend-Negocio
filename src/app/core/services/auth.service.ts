@@ -1,85 +1,20 @@
-import { Injectable, inject, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, of, tap } from 'rxjs';
-import { environment } from '../../../environments/environment';
-import { LoginRequest, LoginResponse } from '../models/auth.model';
-
-/**
- * Servicio encargado de la Autenticación contra Spring Security (JWT).
- * Maneja el login, el guardado del token en `localStorage` y el cierre de sesión.
- */
-@Injectable({
-  providedIn: 'root'
-})
+import {Injectable,inject,signal} from '@angular/core';
+import {HttpClient} from '@angular/common/http';
+import {tap} from 'rxjs';
+import {environment} from '../../../environments/environment';
+import {LoginRequest,LoginResponse,RegisterRequest} from '../models/auth.model';
+@Injectable({providedIn:'root'})
 export class AuthService {
-  private readonly http = inject(HttpClient);
-
-  // Endpoint de login en Spring Boot (ajustar si en tu Controller es /api/v1/auth/login)
-  private readonly authUrl = `${environment.apiUrl}/auth/login`;
-
-  private readonly TOKEN_KEY = 'token';
-  private readonly USER_KEY = 'usuario_email';
-
-  // Signal reactivo para que la barra de navegación sepa en todo momento si hay sesión activa
-  estaAutenticado = signal<boolean>(this.tieneTokenGuardado());
-  usuarioActual = signal<string | null>(localStorage.getItem(this.USER_KEY));
-
-  /**
-   * Envía las credenciales al backend (POST /auth/login).
-   * Cuando Spring Boot responde con el JWT, el operador `tap` lo guarda en localStorage.
-   */
-  login(credenciales: LoginRequest): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(this.authUrl, credenciales).pipe(
-      tap((respuesta) => {
-        this.guardarSesion(respuesta.token, credenciales.email);
-      })
-    );
-  }
-
-  /**
-   * Simula un login exitoso generando un JWT de prueba en localStorage.
-   * Ideal para que los alumnos verifiquen en las DevTools (F12 -> Network -> Headers)
-   * cómo el `jwtInterceptor` agrega automáticamente `Authorization: Bearer ...` en cada petición.
-   */
-  loginDePrueba(email: string = 'alumno@tercero.edu.ar'): Observable<LoginResponse> {
-    const tokenSimulado =
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhbHVtbm9AdGVyY2Vyby5lZHUuYXIiLCJyb2wiOiJBRE1JTiJ9.FirmaSimuladaParaClase';
-
-    const respuestaMock: LoginResponse = {
-      token: tokenSimulado,
-      email,
-      rol: 'ADMIN'
-    };
-
-    this.guardarSesion(respuestaMock.token, email);
-    return of(respuestaMock);
-  }
-
-  /**
-   * Elimina el token de localStorage para cerrar la sesión.
-   */
-  logout(): void {
-    localStorage.removeItem(this.TOKEN_KEY);
-    localStorage.removeItem(this.USER_KEY);
-    this.estaAutenticado.set(false);
-    this.usuarioActual.set(null);
-  }
-
-  /**
-   * Devuelve el token JWT actual guardado en el navegador (o null si no inició sesión).
-   */
-  obtenerToken(): string | null {
-    return localStorage.getItem(this.TOKEN_KEY);
-  }
-
-  private guardarSesion(token: string, email: string): void {
-    localStorage.setItem(this.TOKEN_KEY, token);
-    localStorage.setItem(this.USER_KEY, email);
-    this.estaAutenticado.set(true);
-    this.usuarioActual.set(email);
-  }
-
-  private tieneTokenGuardado(): boolean {
-    return !!localStorage.getItem(this.TOKEN_KEY);
-  }
+ private http=inject(HttpClient); private base=environment.apiUrl+'/auth';
+ private readUser():LoginResponse['usuario']|null {try{return JSON.parse(localStorage.getItem('negocio_user')||'null')}catch{return null}}
+ estaAutenticado=signal(!!localStorage.getItem('token'));
+ usuario=signal<LoginResponse['usuario']|null>(this.readUser());
+ usuarioActual=signal<string|null>(this.readUser()?.email||null);
+ roles=signal<string[]>(this.readUser()?.roles||[]);
+ login(body:LoginRequest){return this.http.post<LoginResponse>(this.base+'/login',body).pipe(tap(r=>this.guardar(r)));}
+ registro(body:RegisterRequest){return this.http.post<LoginResponse>(this.base+'/registro',body).pipe(tap(r=>this.guardar(r)));}
+ private guardar(r:LoginResponse){ if(!r.accessToken||!r.usuario)throw new Error('Respuesta de autenticación inválida');localStorage.setItem('token',r.accessToken);localStorage.setItem('negocio_user',JSON.stringify(r.usuario)); this.usuario.set(r.usuario);this.roles.set(r.usuario.roles);this.usuarioActual.set(r.usuario.email);this.estaAutenticado.set(true); }
+ esRol(rol:string){return this.roles().some(r=>r.toUpperCase()===rol.toUpperCase()||(rol==='ADMIN'&&r.toUpperCase()==='ADMINISTRADOR'));}
+ obtenerToken(){return localStorage.getItem('token');}
+ logout(){localStorage.removeItem('token');localStorage.removeItem('negocio_user');localStorage.removeItem('usuario_email');this.usuario.set(null);this.roles.set([]);this.usuarioActual.set(null);this.estaAutenticado.set(false);}
 }
