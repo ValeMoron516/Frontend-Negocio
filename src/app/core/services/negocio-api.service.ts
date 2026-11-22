@@ -2,11 +2,19 @@ import {Injectable,inject,signal} from '@angular/core';import {HttpClient} from 
 export interface Direccion {id?:number;usuarioId:number;calle:string;numero:string;ciudad:string;codigoPostal:string;}
 export interface ItemCarrito {producto:Producto;cantidad:number;}
 export interface Venta {id:number;negocioId:number;direccionId:number;estado:string;total:number;fechaVenta:string;productos:{productoId:number;nombre:string;cantidad:number;precioUnitario:number}[];}
-export interface Negocio {id:number;usuarioId:number;nombre:string;descripcion:string;}
+export interface Negocio {id:number;usuarioId:number;nombre:string;descripcion:string;esDemo?:boolean;}
 @Injectable({providedIn:'root'}) export class NegocioApiService {
  private http=inject(HttpClient); private base=environment.apiUrl;
  private initial():ItemCarrito[]{try{return JSON.parse(localStorage.getItem('negocio_carrito')||'[]')}catch{return []}}
  carrito=signal<ItemCarrito[]>(this.initial());
+ 
+ 
+ 
+ 
+ 
+ 
+ cantidad(){return this.carrito().reduce((n,item)=>n+item.cantidad,0);}
+ cambiarCantidad(id:number,delta:number){const list=this.carrito().map(item=>({...item}));const item=list.find(x=>x.producto.id===id);if(!item)return;item.cantidad=Math.max(1,Math.min(item.producto.stock,item.cantidad+delta));this.carrito.set(list);this.guardar();}
  private guardar(){localStorage.setItem('negocio_carrito',JSON.stringify(this.carrito()));}
  agregar(p:Producto){if(!p.id||p.stock<=0)return;const list=[...this.carrito()];const item=list.find(x=>x.producto.id===p.id);if(item){if(item.cantidad<p.stock)item.cantidad++}else list.push({producto:p,cantidad:1});this.carrito.set(list);this.guardar();}
  quitar(id:number){this.carrito.update(xs=>xs.filter(x=>x.producto.id!==id));this.guardar();}
