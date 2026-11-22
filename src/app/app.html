@@ -1,4 +1,21 @@
-<div class="app-shell"><header class="site-header"><a class="site-brand" routerLink="/"><img src="/branding/logo-negocio.png" alt="NegocioApp"/><span>Negocio<span class="brand-blue">App</span></span></a>
-<nav class="site-nav" aria-label="Navegación principal"><a routerLink="/" routerLinkActive="current" [routerLinkActiveOptions]="{exact:true}">Inicio</a><a routerLink="/productos" routerLinkActive="current">Catálogo</a>
-@if(authService.estaAutenticado()) {<a routerLink="/cliente" routerLinkActive="current">Mi cuenta</a><a routerLink="/carrito" routerLinkActive="current">Carrito</a><a routerLink="/negocio" routerLinkActive="current">Negocio</a>@if(authService.esRol('ADMIN')){<a routerLink="/admin" routerLinkActive="current">Administración</a>}<button class="login-button" type="button" (click)="salir()">Salir</button>}@else{<a routerLink="/login" routerLinkActive="current">Ingresar</a><a routerLink="/registro" class="login-button">Registrarse</a>}
-</nav></header><main class="main-area"><router-outlet /></main><footer class="site-footer"><strong>NegocioApp</strong><span>Plataforma web de negocios locales</span></footer></div>
+<div class="app-shell">
+<header class="site-header">
+  <a class="site-brand" routerLink="/" aria-label="NegocioApp, ir al inicio"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 18h26l3 23H8l3-23Z" fill="#16DDE2"/><path d="M17 19v-5a7 7 0 0 1 14 0v5" stroke="white" stroke-width="3.5" stroke-linecap="round"/><path d="M18 29l5 5 9-11" stroke="#09214B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Negocio<span class="brand-blue">App</span></span></a>
+  <nav class="site-nav" aria-label="Navegación principal">
+    <a routerLink="/" routerLinkActive="current" [routerLinkActiveOptions]="{exact:true}">Inicio</a>
+    <a routerLink="/productos" routerLinkActive="current">Catálogo</a>
+    @if(authService.estaAutenticado()) {
+      <a routerLink="/cliente" routerLinkActive="current">Mi cuenta</a>
+      <a routerLink="/negocio" routerLinkActive="current">Mi negocio</a>
+      @if(authService.esRol('ADMIN')) {<a routerLink="/admin" routerLinkActive="current">Administración</a>}
+    }
+  </nav>
+  <div class="header-actions">
+    <a class="cart-shortcut" routerLink="/carrito" aria-label="Ir al carrito"><img class="nav-icon" src="/icons/cart.svg" alt="" aria-hidden="true"> <span class="cart-caption">Carrito</span>@if(carrito.carrito().length){<span class="cart-count">{{carrito.cantidad()}}</span>}</a>
+    @if(authService.estaAutenticado()) {<button class="header-logout" type="button" (click)="salir()">Salir</button>}
+    @else {<a routerLink="/login" class="header-login">Iniciar sesión</a><a routerLink="/registro" class="header-register">Crear cuenta</a>}
+  </div>
+</header>
+<main class="main-area"><router-outlet/></main>
+<footer class="site-footer"><strong>Negocio<span class="brand-blue">App</span></strong><span>Conectamos personas con comercios de su ciudad.</span><a routerLink="/productos">Explorar productos</a></footer>
+</div>

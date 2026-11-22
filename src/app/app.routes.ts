@@ -13,6 +13,10 @@ import {InicioVisualComponent} from './features/base-visual.pages';
 export const routes:Routes=[
  {path:'',component:InicioVisualComponent},
  {path:'login',component:LoginComponent}, {path:'registro',component:RegistroComponent},
+ {path:'catalogo',redirectTo:'productos',pathMatch:'full'},
+ {path:'panel-cliente',redirectTo:'cliente',pathMatch:'full'},
+ {path:'panel-negocio',redirectTo:'negocio',pathMatch:'full'},
+ {path:'panel-admin',redirectTo:'admin',pathMatch:'full'},
  {path:'productos',component:ProductoListaComponent},
  {path:'cliente',component:ClienteComponent,canActivate:[authGuard]},
  {path:'carrito',component:CarritoComponent,canActivate:[authGuard]},
