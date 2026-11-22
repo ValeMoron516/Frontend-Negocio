@@ -62,15 +62,15 @@ import {PrecioArPipe} from '../../shared/precio-ar.pipe';
               <div><strong>Pedido #{{v.id}}</strong><p>Estado: {{v.estado}} · Importe: {{v.total | precioAr}}</p></div>
               <div class="order-actions">
                 <label [attr.for]="'estado-venta-'+v.id">Nuevo estado</label>
-                <select [id]="'estado-venta-'+v.id" #estado [value]="v.estado" [disabled]="actualizando()===v.id">
-                  <option value="PENDIENTE">PENDIENTE</option>
-                  <option value="PAGADO">PAGADO</option>
-                  <option value="ENVIADO">ENVIADO</option>
-                  <option value="ENTREGADO">ENTREGADO</option>
-                  <option value="CANCELADO">CANCELADO</option>
+                <select [id]="'estado-venta-'+v.id"
+                  [ngModel]="estadosSeleccionados()[v.id] ?? v.estado"
+                  (ngModelChange)="seleccionarEstado(v.id, $event)"
+                  [disabled]="actualizando()!==0 || opcionesEstado(v.estado).length===1">
+                  <option *ngFor="let opcion of opcionesEstado(v.estado)" [value]="opcion">{{opcion}}</option>
                 </select>
-                <button type="button" class="btn btn-primary" [disabled]="actualizando()!==0 || estado.value===v.estado"
-                  (click)="actualizarEstado(v.id,estado.value)">Guardar estado</button>
+                <button type="button" class="btn btn-primary"
+                  [disabled]="actualizando()!==0 || !esCambioValido(v)"
+                  (click)="actualizarEstado(v.id, estadosSeleccionados()[v.id] ?? v.estado)">Guardar estado</button>
               </div>
             </article>
             <div class="empty-soft" *ngIf="ventas().length===0">
@@ -95,6 +95,7 @@ export class VentasNegocioComponent implements OnInit {
   cargandoNegocios = signal(true);
   cargandoVentas = signal(false);
   actualizando = signal(0);
+  estadosSeleccionados = signal<Record<number, string>>({});
   error = signal('');
   mensaje = signal('');
   private rutaId = 0;
@@ -115,6 +116,26 @@ export class VentasNegocioComponent implements OnInit {
 
   total(): number {
     return this.ventas().reduce((s, v) => s + Number(v.total || 0), 0);
+  }
+
+  // El servidor exige transiciones controladas: no se puede saltar de PENDIENTE a ENVIADO.
+  opcionesEstado(estado: string): string[] {
+    const actual = estado.trim().toUpperCase();
+    switch (actual) {
+      case 'PENDIENTE': return ['PENDIENTE', 'PAGADO', 'CANCELADO'];
+      case 'PAGADO': return ['PAGADO', 'ENVIADO', 'CANCELADO'];
+      case 'ENVIADO': return ['ENVIADO', 'ENTREGADO'];
+      default: return [actual];
+    }
+  }
+
+  seleccionarEstado(id: number, estado: string): void {
+    this.estadosSeleccionados.update(actuales => ({...actuales, [id]: estado}));
+  }
+
+  esCambioValido(venta: Venta): boolean {
+    const nuevo = this.estadosSeleccionados()[venta.id] ?? venta.estado;
+    return nuevo !== venta.estado && this.opcionesEstado(venta.estado).includes(nuevo);
   }
 
   actualizar(): void { this.cargarNegocios(); }
@@ -167,6 +188,7 @@ export class VentasNegocioComponent implements OnInit {
       next: ventas => {
         if (this.negocioId() !== id) return;
         this.ventas.set(ventas);
+        this.estadosSeleccionados.set({});
         this.cargandoVentas.set(false);
       },
       error: e => {
@@ -180,7 +202,8 @@ export class VentasNegocioComponent implements OnInit {
 
   actualizarEstado(id: number, estado: string): void {
     const venta = this.ventas().find(v => v.id === id);
-    if (!venta || venta.estado === estado || this.actualizando()) return;
+    if (!venta || !this.opcionesEstado(venta.estado).includes(estado) ||
+        venta.estado === estado || this.actualizando()) return;
     this.actualizando.set(id);
     this.error.set('');
     this.mensaje.set('');
