@@ -8,6 +8,7 @@ import {RegistroComponent} from './features/auth/registro/registro.component';
 import {ClienteComponent} from './features/cliente/cliente.component';
 import {CarritoComponent} from './features/cliente/carrito.component';
 import {PanelNegocioComponent} from './features/negocio/panel-negocio.component';
+import {VentasNegocioComponent} from './features/negocio/ventas-negocio.component';
 import {PanelAdminComponent} from './features/admin/panel-admin.component';
 import {InicioVisualComponent} from './features/base-visual.pages';
 import {NegociosComponent} from './features/negocios/negocios.component';
@@ -27,6 +28,8 @@ export const routes:Routes=[
  {path:'cliente',component:ClienteComponent,canActivate:[authGuard]},
  {path:'carrito',component:CarritoComponent},
  {path:'negocio',component:PanelNegocioComponent,canActivate:[authGuard,negocioGuard]},
+ {path:'negocio/ventas',component:VentasNegocioComponent,canActivate:[authGuard,negocioGuard]},
+ {path:'negocio/ventas/:id',component:VentasNegocioComponent,canActivate:[authGuard,negocioGuard]},
  {path:'negocio/productos',component:MisProductosComponent,canActivate:[authGuard,negocioGuard]},
  {path:'productos/editar/:id',component:ProductoFormularioComponent,canActivate:[authGuard,negocioGuard]},
  {path:'productos/nuevo',component:ProductoFormularioComponent,canActivate:[authGuard,negocioGuard]},
