@@ -1,23 +1,28 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideRouter } from '@angular/router';
 import { App } from './app';
 
-describe('App', () => {
+describe('NegocioApp - navegación básica', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [provideRouter([]), provideHttpClient()],
     }).compileComponents();
   });
 
-  it('should create the app', () => {
+  it('crea la aplicación', () => {
     const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should render title', async () => {
+  it('conserva el logo y los accesos públicos', () => {
     const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('NegocioApp');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.site-brand')?.textContent?.replace(/\s/g, '')).toContain('NegocioApp');
+    expect(element.querySelector('a[href="/productos"]')).toBeTruthy();
+    expect(element.querySelector('a[href="/negocios"]')).toBeTruthy();
+    expect(element.querySelector('a[href="/carrito"]')).toBeTruthy();
   });
 });

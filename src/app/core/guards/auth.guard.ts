@@ -12,7 +12,7 @@ import { AuthService } from '../services/auth.service';
  * Si el usuario tiene un JWT cargado, lo deja pasar (`return true`).
  * Si no, lo redirige automáticamente a `/login`.
  */
-export const authGuard: CanActivateFn = () => {
+export const authGuard: CanActivateFn = (_route, state) => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
@@ -21,5 +21,5 @@ export const authGuard: CanActivateFn = () => {
   }
 
   // Redirige al login si intenta entrar a una pantalla protegida sin token
-  return router.createUrlTree(['/login']);
+  return router.createUrlTree(['/login'], {queryParams:{returnUrl:state.url}});
 };

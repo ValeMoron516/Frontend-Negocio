@@ -10,6 +10,10 @@ import {CarritoComponent} from './features/cliente/carrito.component';
 import {PanelNegocioComponent} from './features/negocio/panel-negocio.component';
 import {PanelAdminComponent} from './features/admin/panel-admin.component';
 import {InicioVisualComponent} from './features/base-visual.pages';
+import {NegociosComponent} from './features/negocios/negocios.component';
+import {SolicitudNegocioComponent} from './features/cliente/solicitud-negocio.component';
+import {MisProductosComponent} from './features/negocio/mis-productos.component';
+import {UsuariosAdminComponent} from './features/admin/usuarios-admin.component';
 export const routes:Routes=[
  {path:'',component:InicioVisualComponent},
  {path:'login',component:LoginComponent}, {path:'registro',component:RegistroComponent},
@@ -18,10 +22,15 @@ export const routes:Routes=[
  {path:'panel-negocio',redirectTo:'negocio',pathMatch:'full'},
  {path:'panel-admin',redirectTo:'admin',pathMatch:'full'},
  {path:'productos',component:ProductoListaComponent},
+ {path:'negocios',component:NegociosComponent},
+ {path:'solicitar-negocio',component:SolicitudNegocioComponent,canActivate:[authGuard]},
  {path:'cliente',component:ClienteComponent,canActivate:[authGuard]},
- {path:'carrito',component:CarritoComponent,canActivate:[authGuard]},
- {path:'negocio',component:PanelNegocioComponent,canActivate:[authGuard]},
+ {path:'carrito',component:CarritoComponent},
+ {path:'negocio',component:PanelNegocioComponent,canActivate:[authGuard,negocioGuard]},
+ {path:'negocio/productos',component:MisProductosComponent,canActivate:[authGuard,negocioGuard]},
+ {path:'productos/editar/:id',component:ProductoFormularioComponent,canActivate:[authGuard,negocioGuard]},
  {path:'productos/nuevo',component:ProductoFormularioComponent,canActivate:[authGuard,negocioGuard]},
  {path:'admin',component:PanelAdminComponent,canActivate:[authGuard,adminGuard]},
+ {path:'admin/usuarios',component:UsuariosAdminComponent,canActivate:[authGuard,adminGuard]},
  {path:'**',redirectTo:''}
 ];

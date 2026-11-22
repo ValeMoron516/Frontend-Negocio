@@ -68,3 +68,10 @@
 .cart-thumb img.product-fallback-icon{width:45px;height:45px;object-fit:contain;margin:auto;display:block;}
 .product-card .btn-primary:not(:disabled)::before{content:"";display:inline-block;width:17px;height:17px;background:url('/icons/cart.svg') center/contain no-repeat;vertical-align:middle;margin-right:6px;filter:brightness(0) invert(1)}
 .checkout-note>.ui-icon{height:16px;width:16px;vertical-align:middle}
+
+/* Accesibilidad de rutas operativas: botones del panel cliente y tabla de usuarios. */
+.workspace-sidebar nav button { display:flex; align-items:center; width:100%; gap:10px; background:transparent; border:0; cursor:pointer; text-align:left; font:inherit; color:inherit; padding:10px 12px; border-radius:10px; }
+.workspace-sidebar nav button:hover,.workspace-sidebar nav button:focus-visible { background:rgba(19,204,217,.12); }
+button.quick-action { cursor:pointer; font:inherit; text-align:left; color:inherit; width:100%; }
+.admin-table {border-collapse:collapse;}
+.admin-table th,.admin-table td {padding:12px 10px; border-bottom:1px solid rgba(130,153,184,.25);overflow-wrap:anywhere;}

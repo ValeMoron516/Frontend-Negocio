@@ -3,9 +3,12 @@ export interface Direccion {id?:number;usuarioId:number;calle:string;numero:stri
 export interface ItemCarrito {producto:Producto;cantidad:number;}
 export interface Venta {id:number;negocioId:number;direccionId:number;estado:string;total:number;fechaVenta:string;productos:{productoId:number;nombre:string;cantidad:number;precioUnitario:number}[];}
 export interface Negocio {id:number;usuarioId:number;nombre:string;descripcion:string;esDemo?:boolean;}
+export interface SolicitudNegocio {id:number;solicitanteId:number;nombre:string;descripcion:string;estado:string;motivoRechazo?:string;}
+export interface UsuarioAdmin {id:number;nombre:string;apellido?:string;email:string;telefono?:string;fechaRegistro?:string;}
+export interface Pagina<T> {data:T[];meta?:{totalPages?:number;page?:number;totalElements?:number;[k:string]:unknown};}
 @Injectable({providedIn:'root'}) export class NegocioApiService {
  private http=inject(HttpClient); private base=environment.apiUrl;
- private initial():ItemCarrito[]{try{return JSON.parse(localStorage.getItem('negocio_carrito')||'[]')}catch{return []}}
+ private initial():ItemCarrito[]{try{const xs=JSON.parse(localStorage.getItem('negocio_carrito')||'[]');return Array.isArray(xs)?xs.filter((x:ItemCarrito)=>x&&x.producto&&x.producto.id&&x.cantidad>0):[]}catch{return []}}
  carrito=signal<ItemCarrito[]>(this.initial());
  
  
@@ -16,7 +19,7 @@ export interface Negocio {id:number;usuarioId:number;nombre:string;descripcion:s
  cantidad(){return this.carrito().reduce((n,item)=>n+item.cantidad,0);}
  cambiarCantidad(id:number,delta:number){const list=this.carrito().map(item=>({...item}));const item=list.find(x=>x.producto.id===id);if(!item)return;item.cantidad=Math.max(1,Math.min(item.producto.stock,item.cantidad+delta));this.carrito.set(list);this.guardar();}
  private guardar(){localStorage.setItem('negocio_carrito',JSON.stringify(this.carrito()));}
- agregar(p:Producto){if(!p.id||p.stock<=0)return;const list=[...this.carrito()];const item=list.find(x=>x.producto.id===p.id);if(item){if(item.cantidad<p.stock)item.cantidad++}else list.push({producto:p,cantidad:1});this.carrito.set(list);this.guardar();}
+ agregar(p:Producto){if(!p.id||p.stock<=0)return;const list=this.carrito().map(x=>({...x}));const item=list.find(x=>x.producto.id===p.id);if(item){if(item.cantidad<p.stock)item.cantidad++}else list.push({producto:p,cantidad:1});this.carrito.set(list);this.guardar();}
  quitar(id:number){this.carrito.update(xs=>xs.filter(x=>x.producto.id!==id));this.guardar();}
  limpiar(){this.carrito.set([]);this.guardar();}
  total(){return this.carrito().reduce((sum,item)=>sum+item.cantidad*item.producto.precio,0);}
@@ -29,10 +32,14 @@ export interface Negocio {id:number;usuarioId:number;nombre:string;descripcion:s
  valorarNegocio(negocioId:number,clienteId:number,estrellas:number,comentario:string){return this.http.post(this.base+'/valoraciones-negocio',{negocioId,clienteId,estrellas,comentario});}
  valoracionesProducto(productoId:number){return this.http.get<unknown[]>(this.base+'/valoraciones?productoId='+productoId);}
  misNegocios(){return this.http.get<Negocio[]>(this.base+'/negocio/mios');}
- solicitudesNegocio(){return this.http.get<unknown[]>(this.base+'/solicitudes-negocio');}
+ solicitudesNegocio(){return this.http.get<SolicitudNegocio[]>(this.base+'/solicitudes-negocio');}
+ misSolicitudes(){return this.http.get<SolicitudNegocio[]>(this.base+'/solicitudes-negocio/mias');}
+ buscarNegocios(nombre=''){return this.http.get<Negocio[]>(this.base+'/negocio/buscarPorNombre',{params:{nombre}});}
+ usuarios(page=1){return this.http.get<Pagina<UsuarioAdmin>>(this.base+'/usuarios',{params:{page,limit:20}});}
  solicitarNegocio(nombre:string,descripcion:string){return this.http.post(this.base+'/solicitudes-negocio',{nombre,descripcion});}
  aprobarSolicitud(id:number){return this.http.post(this.base+'/solicitudes-negocio/'+id+'/aprobar',{});}
  rechazarSolicitud(id:number,motivo:string){return this.http.post(this.base+'/solicitudes-negocio/'+id+'/rechazar',{motivo});}
  ventasNegocio(id:number){return this.http.get<Venta[]>(this.base+'/ventas/negocio/'+id);}
+ actualizarNegocio(id:number,nombre:string,descripcion:string){return this.http.put<Negocio>(this.base+'/negocio/'+id,{nombre,descripcion});}
  cambiarEstado(id:number,estado:string){return this.http.patch<Venta>(this.base+'/ventas/'+id+'/estado',{estado});}
 }
