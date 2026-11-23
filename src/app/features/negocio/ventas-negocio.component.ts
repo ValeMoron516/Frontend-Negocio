@@ -57,8 +57,21 @@ import {PrecioArPipe} from '../../shared/precio-ar.pipe';
             <button type="button" class="btn btn-soft" (click)="cargarVentas(negocioId())" [disabled]="cargandoVentas()">Actualizar pedidos</button>
           </div>
           <p *ngIf="cargandoVentas()" role="status">Consultando pedidos del negocio...</p>
-          <div class="orders-stack" *ngIf="!cargandoVentas() && !error()">
-            <article class="business-order" *ngFor="let v of ventas()">
+          <div class="catalog-toolbar" *ngIf="!cargandoVentas()">
+            <label for="filtro-ventas">Filtrar por estado</label>
+            <select id="filtro-ventas"
+              [ngModel]="filtroEstado()"
+              (ngModelChange)="filtroEstado.set($event)">
+              <option value="TODOS">Todos los pedidos</option>
+              <option value="PENDIENTE">Pendientes</option>
+              <option value="PAGADO">Pagados</option>
+              <option value="ENVIADO">Enviados</option>
+              <option value="ENTREGADO">Entregados</option>
+              <option value="CANCELADO">Cancelados</option>
+            </select>
+            <span>{{ventasFiltradas().length}} resultado(s)</span>
+          </div>          <div class="orders-stack" *ngIf="!cargandoVentas() && !error()">
+            <article class="business-order" *ngFor="let v of ventasFiltradas()">
               <div><strong>Pedido #{{v.id}}</strong><p>Estado: {{v.estado}} · Importe: {{v.total | precioAr}}</p></div>
               <div class="order-actions">
                 <label [attr.for]="'estado-venta-'+v.id">Nuevo estado</label>
@@ -91,6 +104,7 @@ export class VentasNegocioComponent implements OnInit {
   private readonly router = inject(Router);
   negocios = signal<Negocio[]>([]);
   ventas = signal<Venta[]>([]);
+  filtroEstado = signal('TODOS');
   negocioId = signal(0);
   cargandoNegocios = signal(true);
   cargandoVentas = signal(false);
@@ -110,6 +124,12 @@ export class VentasNegocioComponent implements OnInit {
     this.cargarNegocios();
   }
 
+  ventasFiltradas(): Venta[] {
+    const filtro = this.filtroEstado();
+    return filtro === 'TODOS'
+      ? this.ventas()
+      : this.ventas().filter(v => v.estado?.toUpperCase() === filtro);
+  }
   nombreNegocio(): string {
     return this.negocios().find(n => n.id === this.negocioId())?.nombre || 'mi negocio';
   }
@@ -204,6 +224,12 @@ export class VentasNegocioComponent implements OnInit {
     const venta = this.ventas().find(v => v.id === id);
     if (!venta || !this.opcionesEstado(venta.estado).includes(estado) ||
         venta.estado === estado || this.actualizando()) return;
+    if (estado === 'CANCELADO') {
+      const confirmado = window.confirm(
+        '¿Seguro que querés cancelar el pedido #' + id + '?'
+      );
+      if (!confirmado) return;
+    }
     this.actualizando.set(id);
     this.error.set('');
     this.mensaje.set('');
