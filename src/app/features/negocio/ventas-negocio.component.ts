@@ -74,6 +74,7 @@ import {PrecioArPipe} from '../../shared/precio-ar.pipe';
             <article class="business-order" *ngFor="let v of ventasFiltradas()">
               <div><strong>Pedido #{{v.id}}</strong><p>Estado: {{v.estado}} · Importe: {{v.total | precioAr}}</p></div>
               <div class="order-actions">
+                <a class="btn btn-soft" [routerLink]="['/ventas',v.id,'detalles']" aria-label="Ver detalle del pedido">Ver detalle →</a>
                 <label [attr.for]="'estado-venta-'+v.id">Nuevo estado</label>
                 <select [id]="'estado-venta-'+v.id"
                   [ngModel]="estadosSeleccionados()[v.id] ?? v.estado"

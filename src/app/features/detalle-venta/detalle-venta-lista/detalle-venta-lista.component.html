@@ -1,10 +1,12 @@
 <section class="contenedor-detalles">
   <div class="encabezado-seccion">
     <div>
-      <h2>Detalle de la Venta #{{ ventaId }}</h2>
-      <p class="subtitulo">
-        Endpoint: <code>GET {{ endpointUrl }}</code>
-      </p>
+      <h2>Detalle del pedido #{{ ventaId }}</h2>
+      <p class="subtitulo">Productos, cantidades y total de la compra.</p>
+    </div>
+    <div class="acciones-fila">
+      <a routerLink="/cliente/compras" class="btn btn-secundario">Mis compras</a>
+      <a routerLink="/negocio/ventas" class="btn btn-secundario">Pedidos y ventas</a>
     </div>
   </div>
 

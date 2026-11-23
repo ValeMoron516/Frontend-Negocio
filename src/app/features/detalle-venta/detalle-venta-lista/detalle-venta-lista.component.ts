@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DetalleVenta } from '../../../core/models/detalle-venta.model';
 import { DetalleVentaService } from '../../../core/services/detalle-venta.service';
 import { PerfilService } from '../../../core/services/perfil.service';
@@ -11,7 +11,7 @@ import { environment } from '../../../../environments/environment';
 @Component({
   selector: 'app-detalle-venta-lista',
   standalone: true,
-  imports: [CurrencyPipe, FormsModule],
+  imports: [CurrencyPipe, FormsModule, RouterLink],
   templateUrl: './detalle-venta-lista.component.html',
   styleUrl: './detalle-venta-lista.component.css'
 })
@@ -51,11 +51,9 @@ export class DetalleVentaListaComponent implements OnInit {
 
   // Según el backend (AccessGuard): el CLIENTE dueño de la venta o un ADMIN.
   // El backend vuelve a verificarlo en cada petición.
-  puedeModificar = computed(
-    () =>
-      this.perfilService.esCliente() &&
-      (this.estadoVenta() === null || this.estadoVenta() === 'PENDIENTE')
-  );
+  // Pantalla de consulta: jamás modifica un pedido al consultar sus detalles.
+  // Las operaciones de cambios de estado siguen exclusivamente en Pedidos y ventas.
+  puedeModificar = computed(() => false);
 
   // El backend no permite dejar una venta sin productos (409).
   puedeEliminar = computed(() => this.puedeModificar() && this.detalles().length > 1);
