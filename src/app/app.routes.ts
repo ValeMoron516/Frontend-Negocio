@@ -1,3 +1,4 @@
+import {Perfil} from './perfil';
 import {Routes} from '@angular/router';
 import {authGuard} from './core/guards/auth.guard';
 import {negocioGuard,adminGuard} from './core/guards/role.guard';
@@ -35,5 +36,6 @@ export const routes:Routes=[
  {path:'productos/nuevo',component:ProductoFormularioComponent,canActivate:[authGuard,negocioGuard]},
  {path:'admin',component:PanelAdminComponent,canActivate:[authGuard,adminGuard]},
  {path:'admin/usuarios',component:UsuariosAdminComponent,canActivate:[authGuard,adminGuard]},
+ {path:'perfil',component:Perfil,canActivate:[authGuard]},
  {path:'**',redirectTo:''}
 ];
