@@ -21,10 +21,11 @@ import {NegocioApiService, Negocio} from '../../core/services/negocio-api.servic
     <p *ngIf="error()" role="alert" class="error-banner">{{error()}}</p>
     <div class="public-section-heading public-results-heading" *ngIf="!cargando() && !error()"><h2>Comercios disponibles</h2><span>{{negocios().length}} resultado(s)</span></div>
     <section class="public-store-grid public-store-grid-all" aria-label="Listado de negocios" *ngIf="!cargando() && !error()">
-      <a class="public-store-link" *ngFor="let n of negocios()" [routerLink]="['/negocios', n.id]">
-        <span><strong>{{n.nombre}}</strong><small>{{n.descripcion || 'Comercio local'}}</small><span class="public-store-action">Ver sus productos</span></span>
-        <span aria-hidden="true">→</span>
-      </a>
+      <article class="public-store-link public-store-card" *ngFor="let n of negocios()">
+        <div class="store-card-content"><strong>{{n.nombre}}</strong><small>{{n.descripcion || 'Comercio local'}}</small>
+          <div class="store-card-actions"><a [routerLink]="['/negocios', n.id]">Ver productos →</a><a [routerLink]="['/negocios', n.id, 'valoraciones']">Leer valoraciones →</a></div>
+        </div>
+      </article>
     </section>
     <p *ngIf="!cargando() && !negocios().length && !error()" class="empty-soft">No encontramos negocios con esa búsqueda. Probá otro nombre.</p>
   `

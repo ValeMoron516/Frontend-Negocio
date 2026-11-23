@@ -64,10 +64,11 @@ import {PrecioArPipe} from '../shared/precio-ar.pipe';
       <p *ngIf="errorNegocios()" class="error-banner" role="alert">{{errorNegocios()}}</p>
       <p *ngIf="cargandoNegocios()" role="status">Cargando negocios...</p>
       <div class="public-store-grid" *ngIf="!cargandoNegocios()">
-        <a class="public-store-link" *ngFor="let n of negocios().slice(0,3)" [routerLink]="['/negocios',n.id]">
-          <span><strong>{{n.nombre}}</strong><small>{{n.descripcion || 'Comercio local'}}</small></span>
-          <span aria-hidden="true">→</span>
-        </a>
+        <article class="public-store-link public-store-card" *ngFor="let n of negocios().slice(0,3)">
+          <div class="store-card-content"><strong>{{n.nombre}}</strong><small>{{n.descripcion || 'Comercio local'}}</small>
+            <div class="store-card-actions"><a [routerLink]="['/negocios',n.id]">Ver productos →</a><a [routerLink]="['/negocios',n.id,'valoraciones']">Opiniones →</a></div>
+          </div>
+        </article>
       </div>
       <p *ngIf="!cargandoNegocios() && !negocios().length && !errorNegocios()" class="empty-soft">Todavía no hay negocios disponibles.</p>
     </section>

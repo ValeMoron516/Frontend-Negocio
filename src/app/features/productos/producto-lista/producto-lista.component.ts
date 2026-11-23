@@ -18,7 +18,7 @@ import {PrecioArPipe} from '../../../shared/precio-ar.pipe';
         <span class="kicker">COMPRÁ EN TU CIUDAD</span>
         <h1>{{negocioId ? (nombreNegocio() || 'Productos del negocio') : 'Todos los productos'}}</h1>
         <p>{{negocioId ? 'Productos disponibles de este comercio.' : 'Buscá productos, compará precios y agregá al carrito.'}}</p>
-        <a *ngIf="negocioId" routerLink="/negocios" class="text-link">← Volver a todos los negocios</a>
+        <div *ngIf="negocioId" class="store-page-links"><a routerLink="/negocios" class="text-link">← Volver a todos los negocios</a><a [routerLink]="['/negocios',negocioId,'valoraciones']" class="btn btn-soft">Ver valoraciones del negocio →</a></div>
       </div>
       <a routerLink="/carrito" class="btn btn-primary">Ver carrito ({{carrito.cantidad()}})</a>
     </header>
@@ -51,6 +51,12 @@ import {PrecioArPipe} from '../../../shared/precio-ar.pipe';
             <a class="public-product-seller" *ngIf="p.negocioId" [routerLink]="['/negocios',p.negocioId]">{{p.nombreNegocio || 'Ver negocio'}} →</a>
             <p class="public-product-seller" *ngIf="!p.negocioId">Negocio local</p>
             <p class="public-product-description">{{p.descripcion || p.nombreCategoria || 'Producto disponible'}}</p>
+            <button class="product-review-toggle" type="button" (click)="alternarOpiniones(p.id || 0)" [attr.aria-expanded]="opinionesAbiertas()===p.id">{{opinionesAbiertas()===p.id ? 'Ocultar opiniones' : 'Ver opiniones del producto'}}</button>
+            <div class="product-reviews" *ngIf="opinionesAbiertas()===p.id" role="region" aria-label="Opiniones del producto">
+              <p *ngIf="opinionesCargando()">Cargando opiniones...</p>
+              <p *ngIf="!opinionesCargando() && !opiniones().length">Todavía no hay valoraciones de este producto.</p>
+              <p class="review-item" *ngFor="let o of opiniones()"><strong>{{o.estrellas}}/5 estrellas</strong><span>{{o.comentario || 'Sin comentario'}}</span></p>
+            </div>
             <strong class="public-price">{{p.precio | precioAr}}</strong>
             <button type="button" class="btn btn-primary public-add" [disabled]="p.stock<=0" (click)="agregar(p)">{{p.stock<=0 ? 'Sin stock' : agregado()===p.id ? '✓ Agregado al carrito' : 'Agregar al carrito'}}</button>
           </article>
@@ -70,6 +76,17 @@ export class ProductoListaComponent implements OnInit {
   error = signal('');
   cargando = signal(false);
   agregado = signal(0);
+  opinionesAbiertas = signal(0);
+  opinionesCargando = signal(false);
+  opiniones = signal<{estrellas:number;comentario?:string}[]>([]);
+  alternarOpiniones(id:number):void {
+    if(this.opinionesAbiertas()===id){this.opinionesAbiertas.set(0);return;}
+    this.opinionesAbiertas.set(id);this.opiniones.set([]);this.opinionesCargando.set(true);
+    this.carrito.valoracionesProducto(id).subscribe({
+      next:result=>{if(this.opinionesAbiertas()===id){this.opiniones.set(result as {estrellas:number;comentario?:string}[]);this.opinionesCargando.set(false);}},
+      error:()=>{if(this.opinionesAbiertas()===id){this.opiniones.set([]);this.opinionesCargando.set(false);}}
+    });
+  }
   busqueda = '';
   categoria = '';
   negocioId = 0;

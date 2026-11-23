@@ -6,7 +6,7 @@ import { ValoracionNegocio } from '../../../core/models/valoracion-negocio.model
 import { ValoracionNegocioService } from '../../../core/services/valoracion-negocio.service';
 import { PerfilService } from '../../../core/services/perfil.service';
 import { textoDeError } from '../../../core/utils/mensaje-error';
-import { environment } from '../../../../environments/environment';
+import { NegocioApiService } from '../../../core/services/negocio-api.service';
 
 // Mensajes propios para los errores que el backend puede devolver al crear una valoración
 const ERRORES_AL_CREAR: Record<number, string> = {
@@ -25,10 +25,11 @@ export class ValoracionNegocioListaComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly valoracionService = inject(ValoracionNegocioService);
   readonly perfilService = inject(PerfilService);
+  private readonly apiNegocio = inject(NegocioApiService);
+  readonly compraEntregada = signal(false);
 
   // El id del negocio viene en la URL: /negocios/:negocioId/valoraciones
   readonly negocioId = Number(this.route.snapshot.paramMap.get('negocioId'));
-  readonly endpointUrl = `${environment.apiUrl}/valoraciones-negocio/negocios/${this.negocioId}/valoraciones`;
   readonly opcionesEstrellas = [5, 4, 3, 2, 1];
 
   // Estado del componente usando Signals
@@ -58,12 +59,20 @@ export class ValoracionNegocioListaComponent implements OnInit {
   puedeValorar = computed(
     () =>
       this.perfilService.esCliente() &&
+      this.compraEntregada() &&
       !this.cargando() &&
       !this.valoraciones().some((v) => v.clienteId === this.perfilService.usuarioId())
   );
 
   ngOnInit(): void {
     this.cargarValoraciones();
+    if (this.perfilService.esCliente()) {
+      this.apiNegocio.misCompras().subscribe({
+        next: compras => this.compraEntregada.set(compras.some(v =>
+          v.estado === 'ENTREGADO' && v.negocioId === this.negocioId)),
+        error: () => this.compraEntregada.set(false)
+      });
+    }
   }
 
   /**

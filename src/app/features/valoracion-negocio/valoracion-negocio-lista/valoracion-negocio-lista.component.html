@@ -1,10 +1,9 @@
 <section class="contenedor-valoraciones">
   <div class="encabezado-seccion">
     <div>
-      <h2>Valoraciones del Negocio #{{ negocioId }}</h2>
-      <p class="subtitulo">
-        Endpoint: <code>GET {{ endpointUrl }}</code>
-      </p>
+      <span class="kicker">OPINIONES DE CLIENTES</span>
+      <h2>Valoraciones del negocio</h2>
+      <p class="subtitulo">Experiencias compartidas por quienes compraron en este comercio.</p>
     </div>
     @if (promedio() !== null) {
       <div class="resumen-promedio">
@@ -99,7 +98,10 @@
     </div>
   }
 
-  <!-- Formulario para valorar (solo clientes que todavía no valoraron este negocio) -->
+  @if (perfilService.esCliente() && !compraEntregada()) {
+    <p class="helper-text" role="status">Para publicar una valoración necesitás una compra entregada en este negocio.</p>
+  }
+  <!-- Formulario para valorar (solo clientes con compra entregada que todavía no valoraron este negocio) -->
   @if (puedeValorar()) {
     <form (ngSubmit)="crearValoracion()" #formNueva="ngForm" class="formulario formulario-nueva">
       <h3>Dejar una valoración</h3>
