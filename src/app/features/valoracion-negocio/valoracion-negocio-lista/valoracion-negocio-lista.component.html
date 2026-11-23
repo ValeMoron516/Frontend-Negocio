@@ -1,0 +1,138 @@
+<section class="contenedor-valoraciones">
+  <div class="encabezado-seccion">
+    <div>
+      <span class="kicker">OPINIONES DE CLIENTES</span>
+      <h2>Valoraciones del negocio</h2>
+      <p class="subtitulo">Experiencias compartidas por quienes compraron en este comercio.</p>
+    </div>
+    @if (promedio() !== null) {
+      <div class="resumen-promedio">
+        <span class="promedio-numero">{{ promedio() | number:'1.1-1' }} ★</span>
+        <span class="promedio-detalle">
+          {{ valoraciones().length }} {{ valoraciones().length === 1 ? 'opinión' : 'opiniones' }}
+        </span>
+      </div>
+    }
+  </div>
+
+  <!-- Estado 1: Cargando datos -->
+  @if (cargando()) {
+    <div class="estado-caja estado-cargando">
+      <p>Consultando las valoraciones del negocio...</p>
+    </div>
+  }
+
+  <!-- Estado 2: Error devuelto por el backend -->
+  @if (mensajeError()) {
+    <div class="estado-caja estado-error">
+      <p>{{ mensajeError() }}</p>
+    </div>
+  }
+
+  <!-- Estado 3: Lista de valoraciones -->
+  @if (!cargando() && valoraciones().length > 0) {
+    <ul class="lista-valoraciones">
+      @for (valoracion of valoraciones(); track valoracion.id) {
+        <li class="tarjeta-valoracion">
+          @if (editandoId() === valoracion.id) {
+            <form (ngSubmit)="guardarEdicion(valoracion)" #formEdicion="ngForm" class="formulario">
+              <div class="campo">
+                <label for="estrellasEdicion">Estrellas *</label>
+                <select
+                  id="estrellasEdicion"
+                  name="estrellasEdicion"
+                  [(ngModel)]="estrellasEdicion"
+                  required
+                >
+                  @for (n of opcionesEstrellas; track n) {
+                    <option [ngValue]="n">{{ n }} {{ n === 1 ? 'estrella' : 'estrellas' }}</option>
+                  }
+                </select>
+              </div>
+              <div class="campo">
+                <label for="comentarioEdicion">Comentario</label>
+                <textarea
+                  id="comentarioEdicion"
+                  name="comentarioEdicion"
+                  rows="3"
+                  [(ngModel)]="comentarioEdicion"
+                ></textarea>
+              </div>
+              <div class="acciones-fila">
+                <button type="submit" class="btn btn-primario" [disabled]="formEdicion.invalid">
+                  Guardar
+                </button>
+                <button type="button" class="btn btn-secundario" (click)="cancelarEdicion()">
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          } @else {
+            <p class="estrellas">{{ textoEstrellas(valoracion.estrellas) }}</p>
+            @if (valoracion.comentario) {
+              <p class="comentario">{{ valoracion.comentario }}</p>
+            }
+            <p class="pie-tarjeta">
+              Cliente #{{ valoracion.clienteId }} · {{ valoracion.fecha | date:'dd/MM/yyyy HH:mm' }}
+            </p>
+            @if (puedeGestionar(valoracion)) {
+              <div class="acciones-fila">
+                <button type="button" class="btn btn-secundario" (click)="iniciarEdicion(valoracion)">
+                  Editar
+                </button>
+                <button type="button" class="btn btn-peligro" (click)="eliminarValoracion(valoracion)">
+                  Eliminar
+                </button>
+              </div>
+            }
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <!-- Estado 4: El negocio todavía no tiene valoraciones -->
+  @if (!cargando() && !mensajeError() && valoraciones().length === 0) {
+    <div class="estado-caja estado-vacio">
+      <p>Este negocio todavía no tiene valoraciones.</p>
+    </div>
+  }
+
+  @if (perfilService.esCliente() && !compraEntregada()) {
+    <p class="helper-text" role="status">Para publicar una valoración necesitás una compra entregada en este negocio.</p>
+  }
+  <!-- Formulario para valorar (solo clientes con compra entregada que todavía no valoraron este negocio) -->
+  @if (puedeValorar()) {
+    <form (ngSubmit)="crearValoracion()" #formNueva="ngForm" class="formulario formulario-nueva">
+      <h3>Dejar una valoración</h3>
+      <p class="ayuda">Solo podés valorar negocios en los que tengas una compra entregada.</p>
+      <div class="campo">
+        <label for="estrellas">Estrellas *</label>
+        <select id="estrellas" name="estrellas" [(ngModel)]="estrellasNueva" required>
+          @for (n of opcionesEstrellas; track n) {
+            <option [ngValue]="n">{{ n }} {{ n === 1 ? 'estrella' : 'estrellas' }}</option>
+          }
+        </select>
+      </div>
+      <div class="campo">
+        <label for="comentario">Comentario (opcional)</label>
+        <textarea
+          id="comentario"
+          name="comentario"
+          rows="3"
+          [(ngModel)]="comentarioNuevo"
+          placeholder="Ej: Atención rápida y el pedido llegó bien"
+        ></textarea>
+      </div>
+      <div class="acciones-fila">
+        <button
+          type="submit"
+          class="btn btn-primario"
+          [disabled]="formNueva.invalid || guardando()"
+        >
+          {{ guardando() ? 'Enviando...' : 'Enviar valoración' }}
+        </button>
+      </div>
+    </form>
+  }
+</section>

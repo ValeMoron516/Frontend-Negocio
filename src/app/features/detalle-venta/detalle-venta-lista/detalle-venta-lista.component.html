@@ -1,0 +1,155 @@
+<section class="contenedor-detalles">
+  <div class="encabezado-seccion">
+    <div>
+      <h2>Detalle del pedido #{{ ventaId }}</h2>
+      <p class="subtitulo">Productos, cantidades y total de la compra.</p>
+    </div>
+    <div class="acciones-fila">
+      <a routerLink="/cliente/compras" class="btn btn-secundario">Mis compras</a>
+      <a routerLink="/negocio/ventas" class="btn btn-secundario">Pedidos y ventas</a>
+    </div>
+  </div>
+
+  <!-- Estado 1: Cargando datos -->
+  @if (cargando()) {
+    <div class="estado-caja estado-cargando">
+      <p>Consultando los productos de la venta...</p>
+    </div>
+  }
+
+  <!-- Estado 2: Error devuelto por el backend (sin permiso, estado de la venta, stock, etc.) -->
+  @if (mensajeError()) {
+    <div class="estado-caja estado-error">
+      <p>{{ mensajeError() }}</p>
+    </div>
+  }
+
+  <!-- Estado 3: Tabla de renglones -->
+  @if (!cargando() && detalles().length > 0) {
+    <div class="tabla-contenedor">
+      <table class="tabla-detalles">
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th class="columna-numero">Cantidad</th>
+            <th class="columna-numero">Precio unitario</th>
+            <th class="columna-numero">Subtotal</th>
+            @if (puedeModificar()) {
+              <th>Acciones</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (detalle of detalles(); track detalle.id) {
+            <tr>
+              <td class="celda-nombre">{{ detalle.nombreProducto ?? 'Producto #' + detalle.productoId }}</td>
+              <td class="columna-numero">
+                @if (editandoId() === detalle.id) {
+                  <input
+                    type="number"
+                    class="input-cantidad"
+                    min="1"
+                    step="1"
+                    [(ngModel)]="cantidadEdicion"
+                  />
+                } @else {
+                  {{ detalle.cantidad }}
+                }
+              </td>
+              <td class="columna-numero">{{ detalle.precioUnitario | currency:'ARS':'symbol-narrow':'1.0-2' }}</td>
+              <td class="columna-numero celda-precio">
+                {{ detalle.cantidad * detalle.precioUnitario | currency:'ARS':'symbol-narrow':'1.0-2' }}
+              </td>
+              @if (puedeModificar()) {
+                <td>
+                  <div class="acciones-fila">
+                    @if (editandoId() === detalle.id) {
+                      <button
+                        type="button"
+                        class="btn btn-primario"
+                        [disabled]="!cantidadEdicionValida()"
+                        (click)="guardarCantidad(detalle)"
+                      >
+                        Guardar
+                      </button>
+                      <button type="button" class="btn btn-secundario" (click)="cancelarEdicion()">
+                        Cancelar
+                      </button>
+                    } @else {
+                      <button type="button" class="btn btn-secundario" (click)="iniciarEdicion(detalle)">
+                        Cambiar cantidad
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-peligro"
+                        [disabled]="!puedeEliminar()"
+                        [title]="puedeEliminar() ? '' : 'No se puede dejar la venta sin productos'"
+                        (click)="eliminarDetalle(detalle)"
+                      >
+                        Eliminar
+                      </button>
+                    }
+                  </div>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="3" class="columna-numero">Total</th>
+            <td class="columna-numero celda-precio">{{ total() | currency:'ARS':'symbol-narrow':'1.0-2' }}</td>
+            @if (puedeModificar()) {
+              <td></td>
+            }
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  }
+
+  <!-- Estado 4: La venta no tiene renglones -->
+  @if (!cargando() && !mensajeError() && detalles().length === 0) {
+    <div class="estado-caja estado-vacio">
+      <p>Esta venta no tiene productos cargados.</p>
+    </div>
+  }
+
+  <!-- Formulario para agregar un producto (solo CLIENTE dueño o ADMIN, con la venta PENDIENTE) -->
+  @if (puedeModificar() && !cargando()) {
+    <form (ngSubmit)="agregarDetalle()" #formAgregar="ngForm" class="formulario-agregar">
+      <h3>Agregar producto a la venta</h3>
+      <div class="campo">
+        <label for="productoId">ID del producto *</label>
+        <input
+          type="number"
+          id="productoId"
+          name="productoId"
+          [(ngModel)]="productoIdNuevo"
+          min="1"
+          step="1"
+          required
+        />
+      </div>
+      <div class="campo">
+        <label for="cantidad">Cantidad *</label>
+        <input
+          type="number"
+          id="cantidad"
+          name="cantidad"
+          [(ngModel)]="cantidadNueva"
+          min="1"
+          step="1"
+          required
+        />
+      </div>
+      <button
+        type="submit"
+        class="btn btn-primario"
+        [disabled]="formAgregar.invalid || guardando()"
+      >
+        {{ guardando() ? 'Agregando...' : 'Agregar' }}
+      </button>
+    </form>
+  }
+</section>
