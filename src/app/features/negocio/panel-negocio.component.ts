@@ -1,12 +1,40 @@
-import {Component,inject,signal,OnInit} from '@angular/core';import {CommonModule} from '@angular/common';import {FormsModule} from '@angular/forms';import {RouterLink} from '@angular/router';import {NegocioApiService,Negocio} from '../../core/services/negocio-api.service';
-@Component({standalone:true,imports:[CommonModule,FormsModule,RouterLink],template:`
-<div class="workspace-layout"><aside class="workspace-sidebar"><div class="workspace-user"><div class="user-avatar"><img class="ui-icon" src="/icons/store.svg" alt="" aria-hidden="true"></div><span><strong>Mis comercios</strong><small>Gestión del negocio</small></span></div><nav aria-label="Panel del negocio"><a routerLink="/negocio" fragment="negocios"><img class="ui-icon" src="/icons/store.svg" alt="" aria-hidden="true"> Negocios</a><a routerLink="/negocio/ventas"><img class="ui-icon" src="/icons/package.svg" alt="" aria-hidden="true"> Pedidos y ventas</a><a routerLink="/negocio/productos"><img class="ui-icon" src="/icons/bag.svg" alt="" aria-hidden="true"> Mis productos y stock</a><a routerLink="/negocio/productos"><img class="ui-icon" src="/icons/plus.svg" alt="" aria-hidden="true"> Administrar productos</a><a routerLink="/negocios"><img class="ui-icon" src="/icons/store.svg" alt="" aria-hidden="true"> Negocios públicos</a></nav></aside>
-<div class="workspace-content"><header class="workspace-page-heading"><div><span class="kicker">TU ESPACIO COMERCIAL</span><h1>Panel del negocio</h1><p>Gestioná tus productos, pedidos y ventas desde un solo lugar.</p></div><a routerLink="/negocio/productos" class="btn btn-primary">Administrar productos →</a></header>
-<p class="error-banner" role="alert" *ngIf="error()">{{error()}}</p><p class="success-banner" *ngIf="mensaje()">{{mensaje()}}</p>
-<div class="business-metrics">
-<div class="metric-card"><span class="metric-icon"><img class="ui-icon" src="/icons/store.svg" alt="" aria-hidden="true"></span><small>Mis negocios</small><strong>{{negociosReales()}}</strong><p>Comercios asociados a tu cuenta</p></div>
-<div class="metric-card"><span class="metric-icon"><img class="ui-icon" src="/icons/package.svg" alt="" aria-hidden="true"></span><small>Pedidos y ventas</small><p>Consultá pedidos y actualizá sus estados</p><a routerLink="/negocio/ventas" class="btn btn-soft">Consultar pedidos →</a></div>
-<div class="metric-card"><span class="metric-icon"><img class="ui-icon" src="/icons/bag.svg" alt="" aria-hidden="true"></span><small>Productos y stock</small><p>Gestioná los artículos de tus comercios</p><a routerLink="/negocio/productos" class="btn btn-soft">Gestionar productos →</a></div></div>
-<section class="dashboard-section" id="negocios"><div class="section-heading tight"><div><h2>Mis negocios</h2><p>Seleccioná un comercio para consultar sus pedidos.</p></div><button class="btn btn-soft" (click)="cargar()">Actualizar</button></div><div class="store-grid"><article class="store-card" *ngFor="let n of negocios()"><div class="store-cover"><span class="store-cover-icon"><img class="ui-icon" src="/icons/store.svg" alt="" aria-hidden="true"></span></div><div class="store-card-body"><h3>{{n.nombre}} <span *ngIf="n.esDemo" class="demo-badge">Solo demostración</span></h3><p>{{n.descripcion}}</p><p *ngIf="n.esDemo" class="helper-text">Comercio ficticio: no se pueden consultar ventas ni operar con él.</p><a *ngIf="!n.esDemo" class="btn btn-primary" [routerLink]="['/negocio/ventas',n.id]">Ver ventas →</a></div></article></div><div *ngIf="!negocios().length" class="empty-soft">Todavía no tenés negocios asociados a tu cuenta.</div></section>
-</div></div>`})
-export class PanelNegocioComponent implements OnInit {private api=inject(NegocioApiService);negocios=signal<Negocio[]>([]);error=signal('');mensaje=signal('');nombre='';descripcion='';ngOnInit(){this.cargar();}negociosReales(){return this.negocios().filter(n=>!n.esDemo).length;}cargar(){this.api.misNegocios().subscribe({next:n=>this.negocios.set(n),error:e=>this.error.set('No se pudieron cargar tus negocios ('+e.status+')')});}solicitar(){this.api.solicitarNegocio(this.nombre,this.descripcion).subscribe({next:()=>{this.mensaje.set('Solicitud enviada');this.nombre='';this.descripcion='';},error:e=>this.error.set('No se pudo solicitar ('+e.status+')')});}}
+import {Component,OnInit,inject,signal} from '@angular/core';
+import {CommonModule} from '@angular/common';
+import {FormsModule} from '@angular/forms';
+import {RouterLink} from '@angular/router';
+import {NegocioApiService,Negocio,Venta} from '../../core/services/negocio-api.service';
+import {AuthService} from '../../core/services/auth.service';
+import {PrecioArPipe} from '../../shared/precio-ar.pipe';
+@Component({standalone:true,imports:[CommonModule,FormsModule,RouterLink,PrecioArPipe],template:`
+<div class="account-layout">
+ <aside class="account-sidebar"><div class="account-identity"><div class="account-avatar">{{(auth.usuario()?.nombre||'N').charAt(0).toUpperCase()}}</div><strong>{{auth.usuario()?.nombre||'Mi negocio'}}</strong><small>Gestión comercial</small></div>
+ <nav aria-label="Menú del negocio"><a routerLink="/negocio">▦ &nbsp; Panel</a><a routerLink="/negocio/productos">▣ &nbsp; Productos y stock</a><a routerLink="/negocio/ventas">▤ &nbsp; Pedidos y ventas</a><a routerLink="/negocios">⌂ &nbsp; Negocios públicos</a></nav>
+ <div class="account-sidebar-note" *ngIf="seleccionado() as n"><strong>{{n.nombre}}</strong><small>Comercio asociado a tu cuenta</small></div></aside>
+ <main class="account-main"><header class="business-hero"><span class="kicker inverse">MI NEGOCIO</span><h1>Panel de mi negocio</h1><p>Gestioná productos, pedidos y ventas de tus comercios.</p></header>
+ <p *ngIf="error()" class="error-banner" role="alert">{{error()}}</p><p *ngIf="mensaje()" class="success-banner" role="status">{{mensaje()}}</p>
+ <section class="account-panel"><div class="account-section-head"><div><h2>Seleccionar comercio</h2><p>Solo se muestran los negocios asociados a tu cuenta.</p></div><button class="btn btn-soft" type="button" (click)="cargar()">Actualizar</button></div>
+ <select *ngIf="negociosReales().length" aria-label="Seleccionar mi negocio" [ngModel]="negocioId()" (ngModelChange)="elegir($event)"><option *ngFor="let n of negociosReales()" [ngValue]="n.id">{{n.nombre}}</option></select>
+ <p class="empty-soft" *ngIf="!negociosReales().length">No tenés negocios aprobados asociados a tu cuenta.</p></section>
+ <ng-container *ngIf="seleccionado() as n"><div class="business-overview-grid"><div class="account-stat"><small>Mis negocios</small><strong>{{negociosReales().length}}</strong></div><div class="account-stat"><small>Pedidos de {{n.nombre}}</small><strong>{{ventas().length}}</strong></div><div class="account-stat"><small>Total de pedidos consultados</small><strong>{{totalVentas() | precioAr}}</strong></div></div>
+ <div class="business-overview-cols"><section class="account-panel"><div class="account-section-head"><h2>Pedidos recientes</h2><a class="btn btn-soft" [routerLink]="['/negocio/ventas',n.id]">Ver todos →</a></div>
+ <p *ngIf="cargandoVentas()" class="helper-text">Cargando pedidos...</p><p *ngIf="!cargandoVentas()&&!ventas().length" class="empty-soft">Todavía no hay pedidos registrados para este negocio.</p>
+ <div *ngFor="let v of ventas().slice(0,4)" class="account-order-row"><div><strong>Pedido #{{v.id}}</strong><small>{{v.fechaVenta}}</small></div><span class="status-pill" [class.delivered]="v.estado==='ENTREGADO'">{{v.estado}}</span><strong>{{v.total | precioAr}}</strong></div></section>
+ <section class="account-panel"><h2>Accesos rápidos</h2><div class="account-quick-links"><a routerLink="/negocio/productos">Gestionar productos →</a><a [routerLink]="['/negocio/ventas',n.id]">Gestionar pedidos y ventas →</a></div></section></div>
+ <section class="account-panel"><div class="account-section-head"><div><h2>Datos de {{n.nombre}}</h2><p>Editá el nombre y la descripción de tu comercio.</p></div></div>
+ <form (ngSubmit)="guardarNegocio()" class="account-form"><div class="form-grid"><label>Nombre<input name="nombre" required [(ngModel)]="nombre"></label><label>Descripción<input name="descripcion" [(ngModel)]="descripcion"></label></div><div class="account-form-actions"><button type="submit" class="btn btn-primary" [disabled]="guardando() || !nombre.trim()">{{guardando()?'Guardando...':'Guardar cambios'}}</button></div></form></section></ng-container>
+ </main>
+</div>`})
+export class PanelNegocioComponent implements OnInit {
+ private api=inject(NegocioApiService);auth=inject(AuthService);
+ negocios=signal<Negocio[]>([]);negocioId=signal(0);ventas=signal<Venta[]>([]);
+ cargandoVentas=signal(false);guardando=signal(false);error=signal('');mensaje=signal('');
+ nombre='';descripcion='';
+ ngOnInit(){this.cargar();}
+ negociosReales(){return this.negocios().filter(n=>!n.esDemo);}
+ seleccionado(){return this.negociosReales().find(n=>n.id===this.negocioId())||null;}
+ totalVentas(){return this.ventas().reduce((x,v)=>x+Number(v.total||0),0);}
+ cargar(){this.error.set('');this.api.misNegocios().subscribe({next:ns=>{this.negocios.set(ns);const reales=this.negociosReales();this.elegir(reales.some(n=>n.id===this.negocioId())?this.negocioId():(reales[0]?.id||0));},error:e=>this.error.set('No se pudieron cargar tus negocios (HTTP '+e.status+').')});}
+ elegir(id:number){const n=this.negociosReales().find(x=>x.id===Number(id));this.negocioId.set(n?.id||0);this.nombre=n?.nombre||'';this.descripcion=n?.descripcion||'';this.ventas.set([]);if(n)this.cargarVentas(n.id);}
+ cargarVentas(id:number){this.cargandoVentas.set(true);this.api.ventasNegocio(id).subscribe({next:vs=>{if(this.negocioId()!==id)return;this.ventas.set(vs);this.cargandoVentas.set(false);},error:e=>{if(this.negocioId()!==id)return;this.error.set('No se pudieron cargar las ventas (HTTP '+e.status+').');this.cargandoVentas.set(false);}});}
+ guardarNegocio(){const n=this.seleccionado();if(!n||!this.nombre.trim())return;this.guardando.set(true);this.error.set('');this.api.actualizarNegocio(n.id,this.nombre.trim(),this.descripcion.trim()).subscribe({next:()=>{this.guardando.set(false);this.mensaje.set('Datos del negocio actualizados.');this.cargar();},error:e=>{this.guardando.set(false);this.error.set('No se pudo actualizar el negocio (HTTP '+e.status+').');}});}
+}

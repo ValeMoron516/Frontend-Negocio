@@ -1,23 +1,118 @@
+import {CommonModule} from '@angular/common';
+import {Component, OnInit, inject, signal} from '@angular/core';
+import {FormsModule} from '@angular/forms';
+import {ActivatedRoute, Router, RouterLink} from '@angular/router';
+import {combineLatest} from 'rxjs';
+import {ProductoService} from '../../../core/services/producto.service';
+import {Producto} from '../../../core/models/producto.model';
+import {NegocioApiService} from '../../../core/services/negocio-api.service';
 import {PrecioArPipe} from '../../../shared/precio-ar.pipe';
-import {Component,inject,signal,OnInit} from '@angular/core';
-import {CommonModule} from '@angular/common';import {FormsModule} from '@angular/forms';import {RouterLink,ActivatedRoute} from '@angular/router';
-import {ProductoService} from '../../../core/services/producto.service';import {Producto} from '../../../core/models/producto.model';
-import {NegocioApiService} from '../../../core/services/negocio-api.service';import {visualProducto} from '../../../shared/producto-visual';
-@Component({standalone:true,selector:'app-producto-lista',imports:[CommonModule,FormsModule,RouterLink,PrecioArPipe],template:`
-<header class="page-topline"><div><span class="kicker">DESCUBRÍ LO QUE TU CIUDAD TIENE PARA VOS</span><h1>Catálogo de productos</h1><p>Buscá, compará y comprá en comercios locales.</p></div><a routerLink="/carrito" class="btn btn-primary">Ver carrito ({{carrito.cantidad()}})</a></header>
-<div class="catalog-toolbar"><label class="search-field"><span aria-hidden="true">⌕</span><input type="search" placeholder="Buscar productos o negocios..." aria-label="Buscar productos" [(ngModel)]="busqueda" (keyup.enter)="buscar()"></label><button type="button" class="btn btn-primary" (click)="buscar()">Buscar</button><label class="sort-label">Ordenar <select aria-label="Ordenar productos" [(ngModel)]="orden"><option value="relevancia">Relevancia</option><option value="precioAsc">Menor precio</option><option value="precioDesc">Mayor precio</option><option value="nombre">Nombre</option></select></label></div>
-<div class="catalog-layout"><aside class="filter-panel"><h2><img class="ui-icon" src="/icons/filter.svg" alt="" aria-hidden="true"> Filtros</h2><label class="field-label">Categoría<select [(ngModel)]="categoria"><option value="">Todas las categorías</option><option *ngFor="let c of categorias()" [value]="c">{{c}}</option></select></label><a routerLink="/negocios" class="text-link">Explorar negocios →</a><label class="filter-check"><input type="checkbox" [(ngModel)]="soloDisponibles"> Solo disponibles</label><button type="button" class="btn btn-soft" (click)="limpiarFiltros()">Limpiar filtros</button><p class="filter-note">Los productos y precios se consultan en la plataforma.</p></aside>
-<section class="catalog-content" aria-label="Resultados de productos"><div class="catalog-heading"><h2>Productos disponibles <span class="results-count">{{filtrados().length}} resultados</span></h2></div><p *ngIf="error()" role="alert" class="error-banner">{{error()}}</p>
-<div class="product-grid"><article class="product-card" *ngFor="let p of filtrados()"><div class="product-thumb" [class]="'product-thumb '+visual(p).clase"><img class="product-fallback-icon" [src]="'/icons/'+visual(p).icono+'.svg'" alt="" aria-hidden="true"><span class="product-stock-tag" *ngIf="p.stock<=0">Sin stock</span></div><div class="product-body"><small class="product-store">{{p.nombreNegocio||'Negocio local'}} · {{p.nombreCategoria||'Otros'}}</small><h3>{{p.nombre}}</h3><p class="product-desc">{{p.descripcion||'Producto disponible en NegocioApp.'}}</p><strong class="product-price">{{p.precio | precioAr}}</strong><button type="button" class="btn btn-primary" [disabled]="p.stock<=0" (click)="carrito.agregar(p);agregado.set(p.id||0)">{{p.stock<=0?'Sin stock':agregado()===p.id?'✓ Agregado al carrito':'Agregar al carrito'}}</button></div></article></div>
-<div *ngIf="filtrados().length===0&&!error()" class="empty-soft">No encontramos productos con esos filtros. <button type="button" class="inline-link" (click)="limpiarFiltros()">Mostrar todos</button></div>
-</section></div>`})
+
+@Component({
+  standalone: true,
+  selector: 'app-producto-lista',
+  imports: [CommonModule, FormsModule, RouterLink, PrecioArPipe],
+  template: `
+    <header class="page-topline public-page-title">
+      <div>
+        <span class="kicker">COMPRÁ EN TU CIUDAD</span>
+        <h1>{{negocioId ? (nombreNegocio() || 'Productos del negocio') : 'Todos los productos'}}</h1>
+        <p>{{negocioId ? 'Productos disponibles de este comercio.' : 'Buscá productos, compará precios y agregá al carrito.'}}</p>
+        <a *ngIf="negocioId" routerLink="/negocios" class="text-link">← Volver a todos los negocios</a>
+      </div>
+      <a routerLink="/carrito" class="btn btn-primary">Ver carrito ({{carrito.cantidad()}})</a>
+    </header>
+    <form class="catalog-toolbar public-list-search" (ngSubmit)="buscar()" role="search">
+      <label class="search-field"><span aria-hidden="true">⌕</span><input type="search" name="buscarProducto" placeholder="Buscar productos..." aria-label="Buscar productos" [(ngModel)]="busqueda"></label>
+      <button type="submit" class="btn btn-primary">Buscar</button>
+      <label class="sort-label">Ordenar
+        <select name="orden" aria-label="Ordenar productos" [(ngModel)]="orden">
+          <option value="relevancia">Relevancia</option><option value="precioAsc">Menor precio</option><option value="precioDesc">Mayor precio</option><option value="nombre">Nombre</option>
+        </select>
+      </label>
+    </form>
+    <div class="catalog-layout public-catalog-layout">
+      <aside class="filter-panel">
+        <h2>Filtros</h2>
+        <label class="field-label">Categoría
+          <select [(ngModel)]="categoria" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option><option *ngFor="let c of categorias()" [value]="c">{{c}}</option></select>
+        </label>
+        <label class="filter-check"><input type="checkbox" [(ngModel)]="soloDisponibles"> Solo disponibles</label>
+        <button type="button" class="btn btn-soft" (click)="limpiarFiltros()">Limpiar filtros</button>
+        <a routerLink="/negocios" class="text-link">Explorar negocios →</a>
+      </aside>
+      <section class="catalog-content" aria-label="Resultados de productos">
+        <div class="catalog-heading"><h2>Productos <span class="results-count">{{filtrados().length}} resultados</span></h2></div>
+        <p *ngIf="cargando()" role="status">Buscando productos...</p>
+        <p *ngIf="error()" role="alert" class="error-banner">{{error()}}</p>
+        <div class="public-product-grid public-catalog-products" *ngIf="!cargando() && !error()">
+          <article class="public-product-card" *ngFor="let p of filtrados()">
+            <h3>{{p.nombre}}</h3>
+            <a class="public-product-seller" *ngIf="p.negocioId" [routerLink]="['/negocios',p.negocioId]">{{p.nombreNegocio || 'Ver negocio'}} →</a>
+            <p class="public-product-seller" *ngIf="!p.negocioId">Negocio local</p>
+            <p class="public-product-description">{{p.descripcion || p.nombreCategoria || 'Producto disponible'}}</p>
+            <strong class="public-price">{{p.precio | precioAr}}</strong>
+            <button type="button" class="btn btn-primary public-add" [disabled]="p.stock<=0" (click)="agregar(p)">{{p.stock<=0 ? 'Sin stock' : agregado()===p.id ? '✓ Agregado al carrito' : 'Agregar al carrito'}}</button>
+          </article>
+        </div>
+        <p *ngIf="!cargando() && !filtrados().length && !error()" class="empty-soft">No encontramos productos con esos filtros. <button type="button" class="inline-link" (click)="limpiarFiltros()">Limpiar filtros</button></p>
+        <p *ngIf="agregado()" role="status" class="public-notice">Producto agregado. <a routerLink="/carrito">Ir al carrito ({{carrito.cantidad()}})</a></p>
+      </section>
+    </div>
+  `
+})
 export class ProductoListaComponent implements OnInit {
- private api=inject(ProductoService);private route=inject(ActivatedRoute);carrito=inject(NegocioApiService);productos=signal<Producto[]>([]);error=signal('');agregado=signal(0);busqueda='';categoria='';negocioId=0;orden='relevancia';soloDisponibles=false;visual=visualProducto;
+  private readonly api = inject(ProductoService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  carrito = inject(NegocioApiService);
+  productos = signal<Producto[]>([]);
+  error = signal('');
+  cargando = signal(false);
+  agregado = signal(0);
+  busqueda = '';
+  categoria = '';
+  negocioId = 0;
+  orden = 'relevancia';
+  soloDisponibles = false;
 
- categorias(){return [...new Set(this.productos().map(p=>p.nombreCategoria).filter((v):v is string=>!!v))].sort();}
- filtrados(){const xs=this.productos().filter(p=>(!this.categoria||(p.nombreCategoria||'').toLowerCase().includes(this.categoria.toLowerCase()))&&(!this.soloDisponibles||p.stock>0)&&(!this.negocioId||p.negocioId===this.negocioId));return this.orden==='precioAsc'?xs.sort((a,b)=>a.precio-b.precio):this.orden==='precioDesc'?xs.sort((a,b)=>b.precio-a.precio):this.orden==='nombre'?xs.sort((a,b)=>a.nombre.localeCompare(b.nombre)):xs;}
-
- ngOnInit(){this.route.queryParamMap.subscribe(q=>{this.categoria=q.get('categoria')||'';this.negocioId=Number(q.get('negocio')||0);this.busqueda=q.get('texto')||'';this.buscar();});}
- buscar(){this.api.obtenerProductos(this.busqueda).subscribe({next:v=>{this.error.set('');this.productos.set(v)},error:()=>this.error.set('No se pudo cargar el catálogo. Intentá nuevamente.')});}
- limpiarFiltros(){this.categoria='';this.negocioId=0;this.soloDisponibles=false;this.busqueda='';this.orden='relevancia';this.buscar();}
+  categorias(): string[] {return [...new Set(this.productos().map(p=>p.nombreCategoria).filter((v):v is string=>!!v))].sort();}
+  nombreNegocio(): string {return this.productos().find(p=>p.negocioId===this.negocioId)?.nombreNegocio || '';}
+  filtrados(): Producto[] {
+    const xs = this.productos().filter(p =>
+      (!this.categoria || p.nombreCategoria === this.categoria) &&
+      (!this.soloDisponibles || p.stock > 0) &&
+      (!this.negocioId || p.negocioId === this.negocioId)
+    );
+    if (this.orden === 'precioAsc') return xs.sort((a,b)=>a.precio-b.precio);
+    if (this.orden === 'precioDesc') return xs.sort((a,b)=>b.precio-a.precio);
+    if (this.orden === 'nombre') return xs.sort((a,b)=>a.nombre.localeCompare(b.nombre));
+    return xs;
+  }
+  ngOnInit(): void {
+    combineLatest([this.route.paramMap, this.route.queryParamMap]).subscribe(([params, query]) => {
+      const id = Number(params.get('id') || query.get('negocio') || 0);
+      this.negocioId = Number.isSafeInteger(id) && id > 0 ? id : 0;
+      this.categoria = query.get('categoria') || '';
+      this.busqueda = query.get('texto') || '';
+      this.cargar();
+    });
+  }
+  buscar(): void {
+    const ruta = this.negocioId ? ['/negocios', this.negocioId] : ['/productos'];
+    void this.router.navigate(ruta, {queryParams: this.busqueda.trim() ? {texto:this.busqueda.trim()} : {}});
+  }
+  private cargar(): void {
+    this.cargando.set(true); this.error.set(''); this.agregado.set(0);
+    this.api.obtenerProductos(this.busqueda.trim()).subscribe({
+      next: v => {this.productos.set(v); this.cargando.set(false);},
+      error: () => {this.productos.set([]); this.error.set('No se pudo cargar el catálogo. Intentá nuevamente.'); this.cargando.set(false);}
+    });
+  }
+  agregar(p: Producto): void {this.carrito.agregar(p); this.agregado.set(p.id || 0);}
+  limpiarFiltros(): void {
+    this.categoria = ''; this.soloDisponibles = false; this.orden = 'relevancia'; this.busqueda = '';
+    const ruta = this.negocioId ? ['/negocios', this.negocioId] : ['/productos'];
+    void this.router.navigate(ruta, {queryParams:{}}).then(ok => {if (ok) this.cargar();});
+  }
 }
