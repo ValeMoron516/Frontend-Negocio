@@ -1,3 +1,5 @@
+﻿import { DetalleVentaListaComponent } from './features/detalle-venta/detalle-venta-lista/detalle-venta-lista.component';
+import { ValoracionNegocioListaComponent } from './features/valoracion-negocio/valoracion-negocio-lista/valoracion-negocio-lista.component';
 import {Perfil} from './perfil';
 import {Routes} from '@angular/router';
 import {authGuard} from './core/guards/auth.guard';
@@ -37,5 +39,15 @@ export const routes:Routes=[
  {path:'admin',component:PanelAdminComponent,canActivate:[authGuard,adminGuard]},
  {path:'admin/usuarios',component:UsuariosAdminComponent,canActivate:[authGuard,adminGuard]},
  {path:'perfil',component:Perfil,canActivate:[authGuard]},
- {path:'**',redirectTo:''}
+ {
+  path: 'ventas/:ventaId/detalles',
+  component: DetalleVentaListaComponent,
+  canActivate: [authGuard, negocioGuard]
+},
+{
+  path: 'negocios/:negocioId/valoraciones',
+  component: ValoracionNegocioListaComponent
+},
+{path:'**',redirectTo:''}
 ];
+
