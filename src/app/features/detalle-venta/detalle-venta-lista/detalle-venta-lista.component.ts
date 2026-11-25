@@ -13,7 +13,7 @@ import { environment } from '../../../../environments/environment';
   standalone: true,
   imports: [CurrencyPipe, FormsModule, RouterLink],
   templateUrl: './detalle-venta-lista.component.html',
-  styleUrl: './detalle-venta-lista.component.css'
+  styleUrl: './detalle-venta-lista.component.css',
 })
 export class DetalleVentaListaComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -46,7 +46,7 @@ export class DetalleVentaListaComponent implements OnInit {
   cantidadEdicion = signal<number>(1);
 
   total = computed(() =>
-    this.detalles().reduce((suma, d) => suma + d.cantidad * d.precioUnitario, 0)
+    this.detalles().reduce((suma, d) => suma + d.cantidad * d.precioUnitario, 0),
   );
 
   // Según el backend (AccessGuard): el CLIENTE dueño de la venta o un ADMIN.
@@ -76,7 +76,7 @@ export class DetalleVentaListaComponent implements OnInit {
         this.detalles.set([]);
         this.cargando.set(false);
         this.mensajeError.set(textoDeError(err));
-      }
+      },
     });
   }
 
@@ -106,7 +106,7 @@ export class DetalleVentaListaComponent implements OnInit {
           console.error('Error al agregar el detalle:', err);
           this.guardando.set(false);
           this.mensajeError.set(textoDeError(err));
-        }
+        },
       });
   }
 
@@ -141,7 +141,7 @@ export class DetalleVentaListaComponent implements OnInit {
       error: (err) => {
         console.error('Error al actualizar la cantidad:', err);
         this.mensajeError.set(textoDeError(err));
-      }
+      },
     });
   }
 
@@ -160,7 +160,7 @@ export class DetalleVentaListaComponent implements OnInit {
       error: (err) => {
         console.error('Error al eliminar el detalle:', err);
         this.mensajeError.set(textoDeError(err));
-      }
+      },
     });
   }
 }

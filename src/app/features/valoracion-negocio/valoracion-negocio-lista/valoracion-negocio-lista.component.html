@@ -7,7 +7,7 @@
     </div>
     @if (promedio() !== null) {
       <div class="resumen-promedio">
-        <span class="promedio-numero">{{ promedio() | number:'1.1-1' }} ★</span>
+        <span class="promedio-numero">{{ promedio() | number: '1.1-1' }} ★</span>
         <span class="promedio-detalle">
           {{ valoraciones().length }} {{ valoraciones().length === 1 ? 'opinión' : 'opiniones' }}
         </span>
@@ -73,14 +73,23 @@
               <p class="comentario">{{ valoracion.comentario }}</p>
             }
             <p class="pie-tarjeta">
-              Cliente #{{ valoracion.clienteId }} · {{ valoracion.fecha | date:'dd/MM/yyyy HH:mm' }}
+              Cliente #{{ valoracion.clienteId }} ·
+              {{ valoracion.fecha | date: 'dd/MM/yyyy HH:mm' }}
             </p>
             @if (puedeGestionar(valoracion)) {
               <div class="acciones-fila">
-                <button type="button" class="btn btn-secundario" (click)="iniciarEdicion(valoracion)">
+                <button
+                  type="button"
+                  class="btn btn-secundario"
+                  (click)="iniciarEdicion(valoracion)"
+                >
                   Editar
                 </button>
-                <button type="button" class="btn btn-peligro" (click)="eliminarValoracion(valoracion)">
+                <button
+                  type="button"
+                  class="btn btn-peligro"
+                  (click)="eliminarValoracion(valoracion)"
+                >
                   Eliminar
                 </button>
               </div>
@@ -99,7 +108,9 @@
   }
 
   @if (perfilService.esCliente() && !compraEntregada()) {
-    <p class="helper-text" role="status">Para publicar una valoración necesitás una compra entregada en este negocio.</p>
+    <p class="helper-text" role="status">
+      Para publicar una valoración necesitás una compra entregada en este negocio.
+    </p>
   }
   <!-- Formulario para valorar (solo clientes con compra entregada que todavía no valoraron este negocio) -->
   @if (puedeValorar()) {

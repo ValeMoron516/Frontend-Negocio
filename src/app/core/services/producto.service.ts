@@ -1,13 +1,27 @@
-import {Injectable,inject} from '@angular/core';
-import {HttpClient,HttpParams} from '@angular/common/http';
-import {map} from 'rxjs';
-import {environment} from '../../../environments/environment';
-import {Producto,Paginacion} from '../models/producto.model';
-@Injectable({providedIn:'root'}) export class ProductoService {
- private http=inject(HttpClient); private url=environment.apiUrl+'/productos';
- obtenerProductos(texto=''){let params=new HttpParams().set('limit','100');if(texto)params=params.set('texto',texto);return this.http.get<Paginacion<Producto>>(this.url,{params}).pipe(map(r=>r.data||[]));}
- obtenerProducto(id:number){return this.http.get<Producto>(this.url+'/'+id);}
- crearProducto(p:Producto){return this.http.post<Producto>(this.url,p);}
- actualizarProducto(id:number,p:Producto){return this.http.put<Producto>(this.url+'/'+id,p);}
- eliminarProducto(id:number){return this.http.delete<void>(this.url+'/'+id);}
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { map } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { Producto, Paginacion } from '../models/producto.model';
+@Injectable({ providedIn: 'root' })
+export class ProductoService {
+  private http = inject(HttpClient);
+  private url = environment.apiUrl + '/productos';
+  obtenerProductos(texto = '') {
+    let params = new HttpParams().set('limit', '100');
+    if (texto) params = params.set('texto', texto);
+    return this.http.get<Paginacion<Producto>>(this.url, { params }).pipe(map((r) => r.data || []));
+  }
+  obtenerProducto(id: number) {
+    return this.http.get<Producto>(this.url + '/' + id);
+  }
+  crearProducto(p: Producto) {
+    return this.http.post<Producto>(this.url, p);
+  }
+  actualizarProducto(id: number, p: Producto) {
+    return this.http.put<Producto>(this.url + '/' + id, p);
+  }
+  eliminarProducto(id: number) {
+    return this.http.delete<void>(this.url + '/' + id);
+  }
 }

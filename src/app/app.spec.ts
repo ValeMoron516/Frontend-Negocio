@@ -21,10 +21,11 @@ describe('NegocioApp - navegaciÃ³n bÃ¡sica', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('.site-brand')?.textContent?.replace(/\s/g, '')).toContain('NegocioApp');
+    expect(element.querySelector('.site-brand')?.textContent?.replace(/\s/g, '')).toContain(
+      'NegocioApp',
+    );
     expect(element.querySelector('a[href="/productos"]')).toBeTruthy();
     expect(element.querySelector('a[href="/negocios"]')).toBeTruthy();
     expect(element.querySelector('a[href="/carrito"]')).toBeTruthy();
   });
 });
-

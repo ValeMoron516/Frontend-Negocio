@@ -9,14 +9,15 @@
   @if (authService.estaAutenticado()) {
     <div class="estado-caja estado-activo">
       <h3>✅ Sesión JWT Activa</h3>
-      <p>Usuario: <strong>{{ authService.usuarioActual() }}</strong></p>
-      <p class="detalle-token">
-        Token guardado en <code>localStorage.getItem('token')</code>:
+      <p>
+        Usuario: <strong>{{ authService.usuarioActual() }}</strong>
       </p>
+      <p class="detalle-token">Token guardado en <code>localStorage.getItem('token')</code>:</p>
       <code class="bloque-token">{{ authService.obtenerToken() }}</code>
       <p class="ayuda-jwt">
-        💡 <strong>¿Qué pasa ahora?</strong> Nuestro <code>jwtInterceptor</code> detecta este token y agrega automáticamente la cabecera
-        <code>Authorization: Bearer &lt;token&gt;</code> en todas las peticiones hacia <code>/productos</code> y <code>/categorias</code>.
+        💡 <strong>¿Qué pasa ahora?</strong> Nuestro <code>jwtInterceptor</code> detecta este token
+        y agrega automáticamente la cabecera <code>Authorization: Bearer &lt;token&gt;</code> en
+        todas las peticiones hacia <code>/productos</code> y <code>/categorias</code>.
       </p>
       <div class="acciones-sesion">
         <a routerLink="/productos" class="btn btn-primario">Ir a Productos</a>
@@ -60,19 +61,11 @@
     </div>
 
     <div class="acciones-formulario">
-      <button
-        type="submit"
-        class="btn btn-primario"
-        [disabled]="formLogin.invalid || cargando()"
-      >
+      <button type="submit" class="btn btn-primario" [disabled]="formLogin.invalid || cargando()">
         {{ cargando() ? 'Autenticando...' : 'Iniciar Sesión en API' }}
       </button>
 
-      <button
-        type="button"
-        class="btn btn-secundario"
-        (click)="iniciarSesionDePrueba()"
-      >
+      <button type="button" class="btn btn-secundario" (click)="iniciarSesionDePrueba()">
         🧪 Generar Token JWT de Prueba (Sin Backend)
       </button>
     </div>
