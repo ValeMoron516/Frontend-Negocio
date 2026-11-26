@@ -2,7 +2,8 @@ import {Injectable,inject,signal} from '@angular/core';import {HttpClient} from 
 export interface Direccion {id?:number;usuarioId:number;calle:string;numero:string;ciudad:string;codigoPostal:string;}
 export interface ItemCarrito {producto:Producto;cantidad:number;}
 export interface Venta {id:number;negocioId:number;direccionId:number;estado:string;total:number;fechaVenta:string;productos:{productoId:number;nombre:string;cantidad:number;precioUnitario:number}[];}
-export interface Negocio {id:number;usuarioId:number;nombre:string;descripcion:string;esDemo?:boolean;}
+export interface Negocio {id:number;usuarioId:number;nombre:string;descripcion:string;imagenUrl?:string|null;aliasBancario?:string|null;titularCuenta?:string|null;whatsappComercial?:string|null;esDemo?:boolean;}
+export interface DatosTransferenciaNegocio {aliasBancario:string|null;titularCuenta:string|null;whatsappComercial:string|null;}
 export interface SolicitudNegocio {id:number;solicitanteId:number;nombre:string;descripcion:string;estado:string;motivoRechazo?:string;}
 export interface UsuarioAdmin {id:number;nombre:string;apellido?:string;email:string;telefono?:string;fechaRegistro?:string;}
 export interface Pagina<T> {data:T[];meta?:{totalPages?:number;page?:number;totalElements?:number;[k:string]:unknown};}
@@ -28,10 +29,12 @@ export interface Pagina<T> {data:T[];meta?:{totalPages?:number;page?:number;tota
  eliminarDireccion(id:number){return this.http.delete<void>(this.base+'/direcciones/'+id);}
  comprar(usuarioId:number,direccionId:number,negocioId:number,items:ItemCarrito[]){return this.http.post<Venta>(this.base+'/ventas',{usuarioId,direccionId,negocioId,productos:items.map(x=>({productoId:x.producto.id,cantidad:x.cantidad}))});}
  misCompras(){return this.http.get<Venta[]>(this.base+'/ventas/mias');}
+ datosTransferenciaVenta(ventaId:number){return this.http.get<DatosTransferenciaNegocio>(this.base+'/ventas/'+ventaId+'/datos-transferencia');}
  valorarProducto(productoId:number,usuarioId:number,estrellas:number,comentario:string){return this.http.post(this.base+'/valoraciones',{productoId,usuarioId,estrellas,comentario});}
  valorarNegocio(negocioId:number,clienteId:number,estrellas:number,comentario:string){return this.http.post(this.base+'/valoraciones-negocio',{negocioId,clienteId,estrellas,comentario});}
  valoracionesProducto(productoId:number){return this.http.get<unknown[]>(this.base+'/valoraciones?productoId='+productoId);}
  misNegocios(){return this.http.get<Negocio[]>(this.base+'/negocio/mios');}
+ obtenerNegocio(id:number){return this.http.get<Negocio>(this.base+'/negocio/'+id);}
  solicitudesNegocio(){return this.http.get<SolicitudNegocio[]>(this.base+'/solicitudes-negocio');}
  misSolicitudes(){return this.http.get<SolicitudNegocio[]>(this.base+'/solicitudes-negocio/mias');}
  buscarNegocios(nombre=''){return this.http.get<Negocio[]>(this.base+'/negocio/buscarPorNombre',{params:{nombre}});}
@@ -40,6 +43,6 @@ export interface Pagina<T> {data:T[];meta?:{totalPages?:number;page?:number;tota
  aprobarSolicitud(id:number){return this.http.post(this.base+'/solicitudes-negocio/'+id+'/aprobar',{});}
  rechazarSolicitud(id:number,motivo:string){return this.http.post(this.base+'/solicitudes-negocio/'+id+'/rechazar',{motivo});}
  ventasNegocio(id:number){return this.http.get<Venta[]>(this.base+'/ventas/negocio/'+id);}
- actualizarNegocio(id:number,nombre:string,descripcion:string){return this.http.put<Negocio>(this.base+'/negocio/'+id,{nombre,descripcion});}
+ actualizarNegocio(id:number,datos:Partial<Negocio>){return this.http.put<Negocio>(this.base+'/negocio/'+id,datos);}
  cambiarEstado(id:number,estado:string){return this.http.patch<Venta>(this.base+'/ventas/'+id+'/estado',{estado});}
 }

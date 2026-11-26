@@ -13,11 +13,12 @@ import {PrecioArPipe} from '../../../shared/precio-ar.pipe';
   selector: 'app-producto-lista',
   imports: [CommonModule, FormsModule, RouterLink, PrecioArPipe],
   template: `
-    <header class="page-topline public-page-title">
+    <header class="page-topline public-page-title" [class.store-profile-heading]="negocioId">
+      <img *ngIf="negocioId" class="store-profile-image" [src]="negocio()?.imagenUrl || '/branding/logo-negocio.png'" [alt]="'Imagen de ' + (negocio()?.nombre || 'este comercio')" (error)="imagenFallida($event)">
       <div>
         <span class="kicker">COMPRÁ EN TU CIUDAD</span>
         <h1>{{negocioId ? (nombreNegocio() || 'Productos del negocio') : 'Todos los productos'}}</h1>
-        <p>{{negocioId ? 'Productos disponibles de este comercio.' : 'Buscá productos, compará precios y agregá al carrito.'}}</p>
+        <p>{{negocioId ? (negocio()?.descripcion || 'Productos disponibles de este comercio.') : 'Buscá productos, compará precios y agregá al carrito.'}}</p>
         <div *ngIf="negocioId" class="store-page-links"><a routerLink="/negocios" class="text-link">← Volver a todos los negocios</a><a [routerLink]="['/negocios',negocioId,'valoraciones']" class="btn btn-soft">Ver valoraciones del negocio →</a></div>
       </div>
       <a routerLink="/carrito" class="btn btn-primary">Ver carrito ({{carrito.cantidad()}})</a>
@@ -72,6 +73,7 @@ export class ProductoListaComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   carrito = inject(NegocioApiService);
+  negocio = signal<import('../../../core/services/negocio-api.service').Negocio | null>(null);
   productos = signal<Producto[]>([]);
   error = signal('');
   cargando = signal(false);
@@ -87,6 +89,7 @@ export class ProductoListaComponent implements OnInit {
       error:()=>{if(this.opinionesAbiertas()===id){this.opiniones.set([]);this.opinionesCargando.set(false);}}
     });
   }
+  imagenFallida(event:Event):void {(event.target as HTMLImageElement).src='/branding/logo-negocio.png';}
   busqueda = '';
   categoria = '';
   negocioId = 0;
@@ -110,6 +113,8 @@ export class ProductoListaComponent implements OnInit {
     combineLatest([this.route.paramMap, this.route.queryParamMap]).subscribe(([params, query]) => {
       const id = Number(params.get('id') || query.get('negocio') || 0);
       this.negocioId = Number.isSafeInteger(id) && id > 0 ? id : 0;
+      this.negocio.set(null);
+      if(this.negocioId){this.carrito.obtenerNegocio(this.negocioId).subscribe({next:n=>this.negocio.set(n),error:()=>this.negocio.set(null)});}
       this.categoria = query.get('categoria') || '';
       this.busqueda = query.get('texto') || '';
       this.cargar();
