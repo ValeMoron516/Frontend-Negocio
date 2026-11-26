@@ -73,6 +73,10 @@ import {PrecioArPipe} from '../../shared/precio-ar.pipe';
           </div>          <div class="orders-stack" *ngIf="!cargandoVentas() && !error()">
             <article class="business-order" *ngFor="let v of ventasFiltradas()">
               <div><strong>Pedido #{{v.id}}</strong><p>Estado: {{v.estado}} · Importe: {{v.total | precioAr}}</p></div>
+              <div *ngIf="v.numeroComprobante || v.numeroEnvio" class="muted-text">
+                <p *ngIf="v.numeroComprobante">Comprobante: {{v.numeroComprobante}}</p>
+                <p *ngIf="v.numeroEnvio">Envío: {{v.numeroEnvio}}</p>
+              </div>
               <div class="order-actions">
                 <a class="btn btn-soft" [routerLink]="['/ventas',v.id,'detalles']" aria-label="Ver detalle del pedido">Ver detalle →</a>
                 <label [attr.for]="'estado-venta-'+v.id">Nuevo estado</label>
@@ -82,6 +86,14 @@ import {PrecioArPipe} from '../../shared/precio-ar.pipe';
                   [disabled]="actualizando()!==0 || opcionesEstado(v.estado).length===1">
                   <option *ngFor="let opcion of opcionesEstado(v.estado)" [value]="opcion">{{opcion}}</option>
                 </select>
+                <label *ngIf="estadosSeleccionados()[v.id]==='PAGADO'" [attr.for]="'comprobante-'+v.id">Número de comprobante recibido por WhatsApp</label>
+                <input *ngIf="estadosSeleccionados()[v.id]==='PAGADO'" [id]="'comprobante-'+v.id"
+                  [ngModel]="comprobantes()[v.id] ?? ''" maxlength="100"
+                  (ngModelChange)="setComprobante(v.id,$event)" placeholder="Ej.: 123456789" autocomplete="off">
+                <label *ngIf="estadosSeleccionados()[v.id]==='ENVIADO'" [attr.for]="'envio-'+v.id">Número de envío o seguimiento</label>
+                <input *ngIf="estadosSeleccionados()[v.id]==='ENVIADO'" [id]="'envio-'+v.id"
+                  [ngModel]="envios()[v.id] ?? ''" maxlength="100"
+                  (ngModelChange)="setEnvio(v.id,$event)" placeholder="Ej.: ENV-0048" autocomplete="off">
                 <button type="button" class="btn btn-primary"
                   [disabled]="actualizando()!==0 || !esCambioValido(v)"
                   (click)="actualizarEstado(v.id, estadosSeleccionados()[v.id] ?? v.estado)">Guardar estado</button>
@@ -111,6 +123,10 @@ export class VentasNegocioComponent implements OnInit {
   cargandoVentas = signal(false);
   actualizando = signal(0);
   estadosSeleccionados = signal<Record<number, string>>({});
+  comprobantes = signal<Record<number, string>>({});
+  envios = signal<Record<number, string>>({});
+  setComprobante(id:number,valor:string):void { this.comprobantes.update(a=>({...a,[id]:valor})); }
+  setEnvio(id:number,valor:string):void { this.envios.update(a=>({...a,[id]:valor})); }
   error = signal('');
   mensaje = signal('');
   private rutaId = 0;
@@ -156,6 +172,8 @@ export class VentasNegocioComponent implements OnInit {
 
   esCambioValido(venta: Venta): boolean {
     const nuevo = this.estadosSeleccionados()[venta.id] ?? venta.estado;
+    if (nuevo === 'PAGADO' && !(this.comprobantes()[venta.id] ?? '').trim()) return false;
+    if (nuevo === 'ENVIADO' && !(this.envios()[venta.id] ?? '').trim()) return false;
     return nuevo !== venta.estado && this.opcionesEstado(venta.estado).includes(nuevo);
   }
 
@@ -234,7 +252,9 @@ export class VentasNegocioComponent implements OnInit {
     this.actualizando.set(id);
     this.error.set('');
     this.mensaje.set('');
-    this.api.cambiarEstado(id, estado).subscribe({
+    const comprobante = estado==='PAGADO' ? this.comprobantes()[id]?.trim() : undefined;
+    const envio = estado==='ENVIADO' ? this.envios()[id]?.trim() : undefined;
+    this.api.cambiarEstado(id, estado, comprobante, envio).subscribe({
       next: () => {
         this.actualizando.set(0);
         this.mensaje.set('Estado del pedido actualizado.');
@@ -242,7 +262,7 @@ export class VentasNegocioComponent implements OnInit {
       },
       error: e => {
         this.actualizando.set(0);
-        this.error.set('No se pudo actualizar el estado (HTTP ' + e.status + ').');
+        this.error.set(e?.error?.error || 'No se pudo actualizar el estado (HTTP ' + e.status + ').');
       }
     });
   }
