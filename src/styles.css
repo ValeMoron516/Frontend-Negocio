@@ -2747,3 +2747,47 @@ select:focus-visible {
     text-align: center;
   }
 }
+/* ---------- Celular: tablas como tarjetas (Usuarios de administración) ---------- */
+@media (max-width: 700px) {
+  .tabla-tarjetas thead {
+    display: none;
+  }
+
+  .tabla-tarjetas,
+  .tabla-tarjetas tbody,
+  .tabla-tarjetas tr {
+    display: block;
+    width: 100%;
+  }
+
+  .tabla-tarjetas tr {
+    border: 1px solid #dbe5f4;
+    border-radius: 14px;
+    padding: 6px 14px;
+    margin-bottom: 12px;
+    background: #fff;
+  }
+
+  .tabla-tarjetas td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid #eef3fa;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .tabla-tarjetas td:last-child {
+    border-bottom: 0;
+  }
+
+  .tabla-tarjetas td::before {
+    content: attr(data-label);
+    flex: none;
+    font-weight: 700;
+    color: #5c7190;
+    text-align: left;
+  }
+}

@@ -1,4 +1,5 @@
 import { PrecioArPipe } from '../../shared/precio-ar.pipe';
+import { textoDeError } from '../../core/utils/mensaje-error';
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -156,7 +157,8 @@ export class CarritoComponent implements OnInit {
         .direcciones(uid)
         .subscribe({
           next: (d) => this.direcciones.set(d),
-          error: (e) => this.error.set('Error al consultar direcciones (' + e.status + ')'),
+          error: (e) =>
+            this.error.set('No se pudieron consultar tus direcciones. ' + textoDeError(e)),
         });
   }
   confirmar() {
@@ -198,10 +200,11 @@ export class CarritoComponent implements OnInit {
         error: (e) => {
           this.procesando.set(false);
           this.error.set(
-            'La compra se detuvo (' +
-              e.status +
-              '). Revisá el historial antes de reintentar para evitar duplicados.',
+            'La compra se detuvo. ' +
+              textoDeError(e) +
+              ' Revisá el historial en Mis compras antes de reintentar, para evitar duplicados.',
           );
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         },
       });
     };

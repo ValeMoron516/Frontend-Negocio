@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { NegocioApiService } from '../../core/services/negocio-api.service';
+import { textoDeError } from '../../core/utils/mensaje-error';
 @Component({
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink],
@@ -188,7 +189,7 @@ export class PanelAdminComponent implements OnInit {
         );
         this.error.set('');
       },
-      error: (e) => this.error.set('No se pudieron consultar las solicitudes (' + e.status + ')'),
+      error: (e) => this.error.set('No se pudieron consultar las solicitudes. ' + textoDeError(e)),
     });
   }
   abrirRechazo(id: number) {
@@ -224,7 +225,7 @@ export class PanelAdminComponent implements OnInit {
       },
       error: (e) => {
         this.procesando.set(null);
-        this.error.set('Error al aprobar (' + e.status + ')');
+        this.error.set('No se pudo aprobar la solicitud. ' + textoDeError(e));
         this.cargar();
       },
     });
@@ -256,7 +257,7 @@ export class PanelAdminComponent implements OnInit {
       },
       error: (e) => {
         this.procesando.set(null);
-        this.error.set('Error al rechazar (' + e.status + ')');
+        this.error.set('No se pudo rechazar la solicitud. ' + textoDeError(e));
         this.cargar();
       },
     });

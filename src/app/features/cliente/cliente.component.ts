@@ -1,4 +1,5 @@
 import { PrecioArPipe } from '../../shared/precio-ar.pipe';
+import { textoDeError } from '../../core/utils/mensaje-error';
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -330,7 +331,7 @@ export class ClienteComponent implements OnInit {
       .obtenerProductos(this.busqueda)
       .subscribe({
         next: (r) => this.productos.set(r),
-        error: (e) => this.error.set('Error de catálogo HTTP ' + e.status),
+        error: (e) => this.error.set('No se pudo cargar el catálogo. ' + textoDeError(e)),
       });
   }
   cargarDirecciones() {
@@ -340,19 +341,33 @@ export class ClienteComponent implements OnInit {
       .direcciones(id)
       .subscribe({
         next: (d) => this.direcciones.set(d),
-        error: (e) => this.error.set('No se pudieron cargar las direcciones (' + e.status + ')'),
+        error: (e) => this.error.set('No se pudieron cargar las direcciones. ' + textoDeError(e)),
       });
   }
   crearDireccion() {
     const id = this.auth.usuario()?.id;
     if (!id) return;
+    this.error.set('');
+    this.mensaje.set('');
+    if (
+      !this.nueva.calle.trim() ||
+      !String(this.nueva.numero).trim() ||
+      !this.nueva.ciudad.trim()
+    ) {
+      this.error.set('Completá la calle, el número y la ciudad para guardar la dirección.');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     this.api.crearDireccion({ ...this.nueva, usuarioId: id }).subscribe({
       next: () => {
         this.mensaje.set('Dirección guardada');
         this.cargarDirecciones();
         this.router.navigate(['/cliente/direcciones']);
       },
-      error: (e) => this.error.set('No se pudo guardar la dirección (' + e.status + ')'),
+      error: (e) => {
+        this.error.set('No se pudo guardar la dirección. ' + textoDeError(e));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
     });
   }
   borrarDireccion(id: number) {
@@ -361,7 +376,7 @@ export class ClienteComponent implements OnInit {
       .eliminarDireccion(id)
       .subscribe({
         next: () => this.cargarDirecciones(),
-        error: (e) => this.error.set('No se pudo borrar la dirección (' + e.status + ')'),
+        error: (e) => this.error.set('No se pudo borrar la dirección. ' + textoDeError(e)),
       });
   }
   cargarCompras() {
@@ -371,7 +386,7 @@ export class ClienteComponent implements OnInit {
         this.actualizarOpciones();
         if (!this.opcionesValoracion().some((x) => x.id === this.refId)) this.refId = 0;
       },
-      error: (e) => this.error.set('No se pudo cargar el historial (' + e.status + ')'),
+      error: (e) => this.error.set('No se pudo cargar el historial de compras. ' + textoDeError(e)),
     });
   }
   valorar() {
@@ -395,7 +410,8 @@ export class ClienteComponent implements OnInit {
             ? 'Ya valoraste este producto o negocio. Elegí otro.'
             : e.status === 401
               ? 'Tu sesión venció. Volvé a iniciar sesión.'
-              : 'No se pudo valorar (' + e.status + '). Necesitás una compra entregada.',
+              : 'No se pudo enviar la valoración. ' +
+                textoDeError(e, { 403: 'Solo podés valorar compras que ya te entregaron.' }),
         );
       },
     });

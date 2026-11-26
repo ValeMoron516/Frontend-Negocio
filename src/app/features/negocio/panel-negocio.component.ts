@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { NegocioApiService, Negocio, Venta } from '../../core/services/negocio-api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { PrecioArPipe } from '../../shared/precio-ar.pipe';
+import { textoDeError } from '../../core/utils/mensaje-error';
 @Component({
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, PrecioArPipe],
@@ -160,7 +161,7 @@ export class PanelNegocioComponent implements OnInit {
           reales.some((n) => n.id === this.negocioId()) ? this.negocioId() : reales[0]?.id || 0,
         );
       },
-      error: (e) => this.error.set('No se pudieron cargar tus negocios (HTTP ' + e.status + ').'),
+      error: (e) => this.error.set('No se pudieron cargar tus negocios. ' + textoDeError(e)),
     });
   }
   elegir(id: number) {
@@ -181,7 +182,7 @@ export class PanelNegocioComponent implements OnInit {
       },
       error: (e) => {
         if (this.negocioId() !== id) return;
-        this.error.set('No se pudieron cargar las ventas (HTTP ' + e.status + ').');
+        this.error.set('No se pudieron cargar las ventas. ' + textoDeError(e));
         this.cargandoVentas.set(false);
       },
     });
@@ -191,6 +192,7 @@ export class PanelNegocioComponent implements OnInit {
     if (!n || !this.nombre.trim()) return;
     this.guardando.set(true);
     this.error.set('');
+    this.mensaje.set('');
     this.api.actualizarNegocio(n.id, this.nombre.trim(), this.descripcion.trim()).subscribe({
       next: () => {
         this.guardando.set(false);
@@ -199,7 +201,7 @@ export class PanelNegocioComponent implements OnInit {
       },
       error: (e) => {
         this.guardando.set(false);
-        this.error.set('No se pudo actualizar el negocio (HTTP ' + e.status + ').');
+        this.error.set('No se pudo actualizar el negocio. ' + textoDeError(e));
       },
     });
   }

@@ -3,6 +3,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NegocioApiService, Negocio } from '../../core/services/negocio-api.service';
+import { textoDeError } from '../../core/utils/mensaje-error';
 
 @Component({
   standalone: true,
@@ -91,7 +92,7 @@ export class NegociosComponent implements OnInit {
       },
       error: (e) => {
         this.negocios.set([]);
-        this.error.set('No se pudieron consultar los negocios (HTTP ' + e.status + ').');
+        this.error.set('No se pudieron consultar los negocios. ' + textoDeError(e));
         this.cargando.set(false);
       },
     });

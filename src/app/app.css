@@ -84,6 +84,11 @@
   background: #1f56b7;
 }
 
+/* "Crear cuenta" dentro del menú ☰: en pantallas grandes ya está el botón de arriba */
+.site-nav a.nav-solo-movil {
+  display: none;
+}
+
 .header-actions {
   display: flex;
   gap: 10px;
@@ -217,6 +222,14 @@
     font-size: 1rem;
     padding: 14px 16px;
     white-space: normal;
+  }
+
+  .site-nav a.nav-solo-movil {
+    display: block;
+    background: #13dadd;
+    color: #051d37;
+    text-align: center;
+    margin-top: 6px;
   }
 }
 
