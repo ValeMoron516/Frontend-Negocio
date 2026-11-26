@@ -26,14 +26,14 @@ import {Component,inject,signal,OnInit} from '@angular/core';import {CommonModul
       <h2 class="account-subtitle">Explorar</h2><div class="account-explore"><a routerLink="/productos">Ver productos <small>Explorá el catálogo completo</small></a><a routerLink="/negocios">Ver negocios <small>Conocé los comercios disponibles</small></a></div>
       <section class="account-panel"><div class="account-section-head"><div><h2>Compras recientes</h2><p>Consultá tus últimas compras.</p></div><a class="btn btn-soft" routerLink="/cliente/compras">Ver historial →</a></div>
         <div *ngIf="!compras().length" class="empty-soft">Todavía no tenés compras registradas.</div>
-        <div *ngFor="let v of compras().slice(0,3)" class="account-order-row"><div><strong>Compra #{{v.id}}</strong><small>{{v.fechaVenta}} · {{v.productos.length}} producto(s)</small></div><span class="status-pill" [class.delivered]="v.estado==='ENTREGADO'">{{v.estado}}</span><strong>{{v.total | precioAr}}</strong><a class="btn btn-soft" [routerLink]="['/ventas',v.id,'detalles']" aria-label="Ver detalle de compra">Ver detalle →</a></div>
+        <div *ngFor="let v of compras().slice(0,3)" class="account-order-row"><div><strong>Compra #{{v.id}}</strong><small>{{v.fechaVenta}} · {{v.productos.length}} producto(s)</small></div><span class="status-pill" [class.delivered]="v.estado==='ENTREGADO'">{{v.estado}}</span><strong>{{v.total | precioAr}}</strong><a class="btn btn-soft" [routerLink]="['/cliente/pagos']" [queryParams]="{pedidos:v.id}" aria-label="Ver pago de compra">Pago y seguimiento →</a></div>
       </section>
     </ng-container>
     <ng-container *ngIf="vista==='compras'">
       <header class="account-heading"><span class="kicker">MI CUENTA</span><h1>Mis compras</h1><p>Consultá los pedidos y sus estados.</p></header>
       <section class="account-panel"><div class="account-section-head"><h2>Historial de compras</h2><button class="btn btn-soft" type="button" (click)="cargarCompras()">Actualizar</button></div>
         <p class="empty-soft" *ngIf="!compras().length">Todavía no tenés compras registradas.</p>
-        <div *ngFor="let v of compras()" class="account-order-row"><div><strong>Compra #{{v.id}}</strong><small>{{v.fechaVenta}}</small><small *ngFor="let item of v.productos">{{item.cantidad}} × {{item.nombre}}</small></div><span class="status-pill" [class.delivered]="v.estado==='ENTREGADO'">{{v.estado}}</span><strong>{{v.total | precioAr}}</strong><a class="btn btn-soft" [routerLink]="['/ventas',v.id,'detalles']" aria-label="Ver detalle de compra">Ver detalle →</a></div>
+        <div *ngFor="let v of compras()" class="account-order-row"><div><strong>Compra #{{v.id}}</strong><small>{{v.fechaVenta}}</small><small *ngFor="let item of v.productos">{{item.cantidad}} × {{item.nombre}}</small></div><span class="status-pill" [class.delivered]="v.estado==='ENTREGADO'">{{v.estado}}</span><strong>{{v.total | precioAr}}</strong><a class="btn btn-soft" [routerLink]="['/cliente/pagos']" [queryParams]="{pedidos:v.id}" aria-label="Ver pago de compra">Pago y seguimiento →</a></div>
       </section>
     </ng-container>
     <ng-container *ngIf="vista==='direcciones' || vista==='nueva-direccion'">

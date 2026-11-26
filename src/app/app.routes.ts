@@ -1,4 +1,4 @@
-﻿import { DetalleVentaListaComponent } from './features/detalle-venta/detalle-venta-lista/detalle-venta-lista.component';
+import { DetalleVentaListaComponent } from './features/detalle-venta/detalle-venta-lista/detalle-venta-lista.component';
 import { ValoracionNegocioListaComponent } from './features/valoracion-negocio/valoracion-negocio-lista/valoracion-negocio-lista.component';
 import {Perfil} from './perfil';
 import {Routes} from '@angular/router';
@@ -10,6 +10,7 @@ import {LoginComponent} from './features/auth/login/login.component';
 import {RegistroComponent} from './features/auth/registro/registro.component';
 import {ClienteComponent} from './features/cliente/cliente.component';
 import {CarritoComponent} from './features/cliente/carrito.component';
+import {PagoTransferenciaComponent} from './features/cliente/pago-transferencia.component';
 import {PanelNegocioComponent} from './features/negocio/panel-negocio.component';
 import {VentasNegocioComponent} from './features/negocio/ventas-negocio.component';
 import {PanelAdminComponent} from './features/admin/panel-admin.component';
@@ -35,6 +36,7 @@ export const routes:Routes=[
  {path:'cliente/direcciones/nueva',component:ClienteComponent,canActivate:[authGuard],data:{vista:'nueva-direccion'}},
  {path:'cliente/valoraciones',component:ClienteComponent,canActivate:[authGuard],data:{vista:'valoraciones'}},
  {path:'carrito',component:CarritoComponent},
+ {path:'cliente/pagos',component:PagoTransferenciaComponent,canActivate:[authGuard]},
  {path:'negocio',component:PanelNegocioComponent,canActivate:[authGuard,negocioGuard]},
  {path:'negocio/ventas',component:VentasNegocioComponent,canActivate:[authGuard,negocioGuard]},
  {path:'negocio/ventas/:id',component:VentasNegocioComponent,canActivate:[authGuard,negocioGuard]},
