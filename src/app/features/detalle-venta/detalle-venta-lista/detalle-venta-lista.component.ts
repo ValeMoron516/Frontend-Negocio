@@ -1,17 +1,17 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DetalleVenta } from '../../../core/models/detalle-venta.model';
 import { DetalleVentaService } from '../../../core/services/detalle-venta.service';
 import { PerfilService } from '../../../core/services/perfil.service';
 import { textoDeError } from '../../../core/utils/mensaje-error';
+import { PrecioArPipe } from '../../../shared/precio-ar.pipe';
 import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-detalle-venta-lista',
   standalone: true,
-  imports: [CurrencyPipe, FormsModule, RouterLink],
+  imports: [PrecioArPipe, FormsModule, RouterLink],
   templateUrl: './detalle-venta-lista.component.html',
   styleUrl: './detalle-venta-lista.component.css'
 })

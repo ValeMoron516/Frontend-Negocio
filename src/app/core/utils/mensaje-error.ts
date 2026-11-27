@@ -6,7 +6,7 @@ const MENSAJES_POR_CODIGO: Record<number, string> = {
   401: 'Tu sesión expiró. Iniciá sesión de nuevo.',
   403: 'No tenés permiso para realizar esta acción.',
   404: 'No se encontró lo que pediste.',
-  409: 'La operación no se puede realizar en el estado actual.'
+  409: 'La operación no se puede realizar en el estado actual.',
 };
 
 /**

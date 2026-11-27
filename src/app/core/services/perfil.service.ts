@@ -12,7 +12,7 @@ import { AuthService } from './auth.service';
  * Igual que el backend, el ADMIN también cuenta como cliente y como negocio.
  */
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class PerfilService {
   private readonly http = inject(HttpClient);
@@ -26,7 +26,7 @@ export class PerfilService {
     (this.perfil()?.roles ?? []).map((rol) => {
       const normalizado = rol.toUpperCase();
       return normalizado === 'ADMINISTRADOR' ? 'ADMIN' : normalizado;
-    })
+    }),
   );
 
   readonly esAdmin = computed(() => this.roles().includes('ADMIN'));
@@ -49,7 +49,7 @@ export class PerfilService {
   cargarPerfil(): void {
     this.http.get<Perfil>(this.meUrl).subscribe({
       next: (perfil) => this.perfil.set(perfil),
-      error: () => this.perfil.set(null)
+      error: () => this.perfil.set(null),
     });
   }
 }

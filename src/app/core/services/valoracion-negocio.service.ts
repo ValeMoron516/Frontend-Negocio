@@ -11,7 +11,7 @@ import { ValoracionNegocio, ValoracionNegocioRequest } from '../models/valoracio
  * El header `Authorization: Bearer ...` lo agrega `jwtInterceptor` automáticamente.
  */
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class ValoracionNegocioService {
   private readonly http = inject(HttpClient);
@@ -32,7 +32,7 @@ export class ValoracionNegocioService {
   /** Solo el propio cliente o un ADMIN. */
   obtenerPorCliente(clienteId: number): Observable<ValoracionNegocio[]> {
     return this.http.get<ValoracionNegocio[]>(
-      `${this.apiUrl}/clientes/${clienteId}/valoraciones-negocios`
+      `${this.apiUrl}/clientes/${clienteId}/valoraciones-negocios`,
     );
   }
 
@@ -50,7 +50,7 @@ export class ValoracionNegocioService {
 
   actualizarValoracion(
     id: number,
-    cambios: Pick<ValoracionNegocioRequest, 'estrellas' | 'comentario'>
+    cambios: Pick<ValoracionNegocioRequest, 'estrellas' | 'comentario'>,
   ): Observable<ValoracionNegocio> {
     return this.http.patch<ValoracionNegocio>(`${this.apiUrl}/${id}`, cambios);
   }

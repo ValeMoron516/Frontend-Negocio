@@ -218,3 +218,77 @@
   border-color: #2563eb;
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
 }
+/* ---------- Celular: la tabla se muestra como tarjetas ---------- */
+@media (max-width: 700px) {
+  .tabla-contenedor {
+    overflow-x: visible;
+  }
+
+  .tabla-detalles thead {
+    display: none;
+  }
+
+  .tabla-detalles,
+  .tabla-detalles tbody,
+  .tabla-detalles tfoot {
+    display: block;
+    width: 100%;
+  }
+
+  .tabla-detalles tbody tr {
+    display: block;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 4px 14px;
+    margin-bottom: 12px;
+    background: #fff;
+  }
+
+  .tabla-detalles tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid #eef2f7;
+  }
+
+  .tabla-detalles tbody td:last-child {
+    border-bottom: 0;
+  }
+
+  .tabla-detalles tbody td::before {
+    content: attr(data-label);
+    flex: none;
+    font-weight: 600;
+    color: #64748b;
+  }
+
+  .tabla-detalles tfoot tr {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 12px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #f8fafc;
+  }
+
+  .tabla-detalles tfoot th,
+  .tabla-detalles tfoot td {
+    display: block;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .tabla-detalles tfoot th {
+    flex: 1;
+  }
+}
+/* Celular: "Total" a la izquierda y el monto a la derecha */
+@media (max-width: 700px) {
+  .tabla-detalles tfoot th {
+    text-align: left !important;
+    font-weight: 700;
+  }
+}

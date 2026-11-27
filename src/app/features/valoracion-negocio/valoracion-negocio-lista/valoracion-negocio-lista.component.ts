@@ -11,7 +11,7 @@ import { NegocioApiService } from '../../../core/services/negocio-api.service';
 // Mensajes propios para los errores que el backend puede devolver al crear una valoración
 const ERRORES_AL_CREAR: Record<number, string> = {
   403: 'Solo podés valorar un negocio en el que tengas una compra entregada.',
-  409: 'Ya valoraste este negocio.'
+  409: 'Ya valoraste este negocio.',
 };
 
 @Component({
@@ -19,7 +19,7 @@ const ERRORES_AL_CREAR: Record<number, string> = {
   standalone: true,
   imports: [DatePipe, DecimalPipe, FormsModule],
   templateUrl: './valoracion-negocio-lista.component.html',
-  styleUrl: './valoracion-negocio-lista.component.css'
+  styleUrl: './valoracion-negocio-lista.component.css',
 })
 export class ValoracionNegocioListaComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -61,16 +61,18 @@ export class ValoracionNegocioListaComponent implements OnInit {
       this.perfilService.esCliente() &&
       this.compraEntregada() &&
       !this.cargando() &&
-      !this.valoraciones().some((v) => v.clienteId === this.perfilService.usuarioId())
+      !this.valoraciones().some((v) => v.clienteId === this.perfilService.usuarioId()),
   );
 
   ngOnInit(): void {
     this.cargarValoraciones();
     if (this.perfilService.esCliente()) {
       this.apiNegocio.misCompras().subscribe({
-        next: compras => this.compraEntregada.set(compras.some(v =>
-          v.estado === 'ENTREGADO' && v.negocioId === this.negocioId)),
-        error: () => this.compraEntregada.set(false)
+        next: (compras) =>
+          this.compraEntregada.set(
+            compras.some((v) => v.estado === 'ENTREGADO' && v.negocioId === this.negocioId),
+          ),
+        error: () => this.compraEntregada.set(false),
       });
     }
   }
@@ -89,7 +91,7 @@ export class ValoracionNegocioListaComponent implements OnInit {
         this.valoraciones.set([]);
         this.cargando.set(false);
         this.mensajeError.set(textoDeError(err));
-      }
+      },
     });
   }
 
@@ -99,9 +101,7 @@ export class ValoracionNegocioListaComponent implements OnInit {
 
   // Según el backend (AccessGuard): el autor de la valoración o un ADMIN.
   puedeGestionar(valoracion: ValoracionNegocio): boolean {
-    return (
-      this.perfilService.esAdmin() || valoracion.clienteId === this.perfilService.usuarioId()
-    );
+    return this.perfilService.esAdmin() || valoracion.clienteId === this.perfilService.usuarioId();
   }
 
   /**
@@ -116,7 +116,7 @@ export class ValoracionNegocioListaComponent implements OnInit {
       .crearValoracion({
         negocioId: this.negocioId,
         estrellas: this.estrellasNueva(),
-        comentario: comentario || undefined
+        comentario: comentario || undefined,
       })
       .subscribe({
         next: () => {
@@ -129,7 +129,7 @@ export class ValoracionNegocioListaComponent implements OnInit {
           console.error('Error al crear la valoración:', err);
           this.guardando.set(false);
           this.mensajeError.set(textoDeError(err, ERRORES_AL_CREAR));
-        }
+        },
       });
   }
 
@@ -152,7 +152,7 @@ export class ValoracionNegocioListaComponent implements OnInit {
     this.valoracionService
       .actualizarValoracion(valoracion.id, {
         estrellas: this.estrellasEdicion(),
-        comentario: this.comentarioEdicion().trim()
+        comentario: this.comentarioEdicion().trim(),
       })
       .subscribe({
         next: () => {
@@ -162,7 +162,7 @@ export class ValoracionNegocioListaComponent implements OnInit {
         error: (err) => {
           console.error('Error al actualizar la valoración:', err);
           this.mensajeError.set(textoDeError(err));
-        }
+        },
       });
   }
 
@@ -180,7 +180,7 @@ export class ValoracionNegocioListaComponent implements OnInit {
       error: (err) => {
         console.error('Error al eliminar la valoración:', err);
         this.mensajeError.set(textoDeError(err));
-      }
+      },
     });
   }
 }

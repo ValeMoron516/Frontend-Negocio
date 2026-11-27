@@ -11,7 +11,10 @@
 
   @if (usandoCategoriasDePrueba()) {
     <div class="estado-caja estado-aviso">
-      <span>🧪 Como <code>GET /categorias</code> no respondió, el desplegable de categorías se cargó con <strong>datos de prueba</strong>.</span>
+      <span
+        >🧪 Como <code>GET /categorias</code> no respondió, el desplegable de categorías se cargó
+        con <strong>datos de prueba</strong>.</span
+      >
     </div>
   }
 
@@ -90,12 +93,7 @@
         El usuario ve el nombre de la categoría (cat.nombre),
         pero Angular guarda el ID numérico (cat.id) en nuevoProducto.categoria
       -->
-      <select
-        id="categoria"
-        name="categoria"
-        [(ngModel)]="nuevoProducto.categoria"
-        required
-      >
+      <select id="categoria" name="categoria" [(ngModel)]="nuevoProducto.categoria" required>
         @for (cat of categorias(); track cat.id) {
           <option [ngValue]="cat.id">{{ cat.nombre }} (ID: {{ cat.id }})</option>
         }

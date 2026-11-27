@@ -11,7 +11,7 @@ import { DetalleVenta, DetalleVentaRequest } from '../models/detalle-venta.model
  * El header `Authorization: Bearer ...` lo agrega `jwtInterceptor` automáticamente.
  */
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class DetalleVentaService {
   private readonly http = inject(HttpClient);

@@ -1,7 +1,7 @@
 <div class="app-shell">
 <header class="site-header">
   <a class="site-brand" routerLink="/" aria-label="NegocioApp, ir al inicio"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 18h26l3 23H8l3-23Z" fill="#16DDE2"/><path d="M17 19v-5a7 7 0 0 1 14 0v5" stroke="white" stroke-width="3.5" stroke-linecap="round"/><path d="M18 29l5 5 9-11" stroke="#09214B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Negocio<span class="brand-blue">App</span></span></a>
-  <nav class="site-nav" aria-label="Navegación principal">
+  <nav class="site-nav" id="menu-principal" aria-label="Navegación principal" [class.abierto]="menuAbierto()" (click)="cerrarMenu()">
     <a routerLink="/" routerLinkActive="current" [routerLinkActiveOptions]="{exact:true}">Inicio</a>
     <a routerLink="/productos" routerLinkActive="current">Productos</a>
     <a routerLink="/negocios" routerLinkActive="current">Negocios</a>
@@ -10,12 +10,15 @@
 <a routerLink="/cliente" routerLinkActive="current">Mi cuenta</a>
       @if(authService.esRol('NEGOCIO') || authService.esRol('ADMIN')) {<a routerLink="/negocio" routerLinkActive="current">Mi negocio</a>} @else {<a routerLink="/solicitar-negocio" routerLinkActive="current">Registrar negocio</a>}
       @if(authService.esRol('ADMIN')) {<a routerLink="/admin" routerLinkActive="current">Administración</a>}
+    } @else {
+      <a class="nav-solo-movil" routerLink="/registro" routerLinkActive="current">Crear cuenta</a>
     }
   </nav>
   <div class="header-actions">
     <a class="cart-shortcut" routerLink="/carrito" aria-label="Ir al carrito"><img class="nav-icon" src="/icons/cart.svg" alt="" aria-hidden="true"> <span class="cart-caption">Carrito</span>@if(carrito.carrito().length){<span class="cart-count">{{carrito.cantidad()}}</span>}</a>
     @if(authService.estaAutenticado()) {<button class="header-logout" type="button" (click)="salir()">Salir</button>}
-    @else {<a routerLink="/login" class="header-login">Iniciar sesión</a><a routerLink="/registro" class="header-register">Crear cuenta</a>}
+    @else {<a routerLink="/login" class="header-login">Ingresar</a><a routerLink="/registro" class="header-register">Crear cuenta</a>}
+    <button class="menu-toggle" type="button" aria-controls="menu-principal" [attr.aria-expanded]="menuAbierto()" [attr.aria-label]="menuAbierto() ? 'Cerrar menú' : 'Abrir menú'" (click)="alternarMenu()">{{menuAbierto() ? '✕' : '☰'}}</button>
   </div>
 </header>
 <main class="main-area"><router-outlet/></main>

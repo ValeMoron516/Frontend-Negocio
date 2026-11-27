@@ -3,6 +3,7 @@ import {CommonModule} from '@angular/common';import {FormsModule} from '@angular
 import {ProductoService} from '../../core/services/producto.service';import {Producto} from '../../core/models/producto.model';
 import {NegocioApiService,Negocio} from '../../core/services/negocio-api.service';
 import {PrecioArPipe} from '../../shared/precio-ar.pipe';
+import {textoDeError} from '../../core/utils/mensaje-error';
 @Component({
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, PrecioArPipe],
@@ -33,8 +34,8 @@ import {PrecioArPipe} from '../../shared/precio-ar.pipe';
           <thead><tr><th scope="col">Producto</th><th scope="col">Precio</th><th scope="col">Stock</th><th scope="col">Acciones</th></tr></thead>
           <tbody><tr *ngFor="let p of filtrados()">
             <td><strong>{{p.nombre}}</strong><small>{{p.nombreCategoria || 'Sin categoría'}}<ng-container *ngIf="p.descripcion"> · {{p.descripcion}}</ng-container></small></td>
-            <td class="management-price">{{p.precio | precioAr}}</td>
-            <td><span class="management-stock" [class.management-stock-low]="p.stock<=0">{{p.stock}} {{p.stock===1?'unidad':'unidades'}}</span></td>
+            <td class="management-price" data-label="Precio">{{p.precio | precioAr}}</td>
+            <td data-label="Stock"><span class="management-stock" [class.management-stock-low]="p.stock<=0">{{p.stock}} {{p.stock===1?'unidad':'unidades'}}</span></td>
             <td><div class="management-actions"><a class="btn btn-soft" [routerLink]="['/productos/editar',p.id]">Editar</a><button type="button" class="btn btn-danger-subtle" (click)="borrar(p)">Borrar</button></div></td>
           </tr></tbody>
         </table>
@@ -67,15 +68,27 @@ import {PrecioArPipe} from '../../shared/precio-ar.pipe';
     .management-stock-low{background:#ffebee;color:#a3162c}
     .management-actions{display:flex;justify-content:flex-end;gap:8px;white-space:nowrap}
     .management-actions .btn{padding:9px 12px}
-    @media(max-width:720px){.management-panel{padding:16px}.management-toolbar label{flex-wrap:wrap}.management-actions{justify-content:flex-start}}
+    @media(max-width:720px){
+      .management-panel{padding:16px}
+      .management-toolbar label{flex-wrap:wrap}
+      .management-actions{justify-content:flex-start}
+      .management-table{min-width:0}
+      .management-table thead{display:none}
+      .management-table tbody tr{display:block;border:1px solid #e3eaf4;border-radius:12px;padding:6px 14px;margin-bottom:12px}
+      .management-table tbody tr:last-child td{border-bottom:0}
+      .management-table td{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #eef3fa;width:auto}
+      .management-table td:first-child{display:block;width:auto}
+      .management-table td[data-label]::before{content:attr(data-label);font-weight:700;font-size:13px;color:#435d82}
+      .management-table td:last-child{border-bottom:0}
+    }
   `]
 })
 export class MisProductosComponent implements OnInit {
  private api=inject(NegocioApiService);private productosApi=inject(ProductoService);negocios=signal<Negocio[]>([]);productos=signal<Producto[]>([]);error=signal('');mensaje=signal('');cargando=signal(false);negocioId=0;
  filtrados(){return this.productos().filter(p=>p.negocioId===this.negocioId)}
  nombreNegocio(){return this.negocios().find(n=>n.id===this.negocioId)?.nombre||'mi negocio'}
- ngOnInit(){this.api.misNegocios().subscribe({next:ns=>{this.negocios.set(ns);if(ns.length)this.negocioId=ns[0].id;this.cargar()},error:e=>this.error.set('No se pudieron consultar tus negocios (HTTP '+e.status+').')})}
+ ngOnInit(){this.api.misNegocios().subscribe({next:ns=>{this.negocios.set(ns);if(ns.length)this.negocioId=ns[0].id;this.cargar()},error:e=>this.error.set('No se pudieron consultar tus negocios. '+textoDeError(e))})}
  seleccionar(){this.mensaje.set('')}
- cargar(){this.cargando.set(true);this.error.set('');this.productosApi.obtenerProductos().subscribe({next:ps=>{this.productos.set(ps);this.cargando.set(false)},error:e=>{this.cargando.set(false);this.error.set('Error al cargar productos (HTTP '+e.status+').')}})}
- borrar(p:Producto){if(!p.id||!confirm('¿Eliminar el producto '+p.nombre+'?'))return;this.error.set('');this.productosApi.eliminarProducto(p.id).subscribe({next:()=>{this.mensaje.set('Producto eliminado');this.cargar()},error:e=>this.error.set(e.status===409?'El producto tiene ventas o valoraciones y no puede borrarse.':'No se pudo borrar (HTTP '+e.status+').')})}
+ cargar(){this.cargando.set(true);this.error.set('');this.productosApi.obtenerProductos().subscribe({next:ps=>{this.productos.set(ps);this.cargando.set(false)},error:e=>{this.cargando.set(false);this.error.set('No se pudieron cargar los productos. '+textoDeError(e))}})}
+ borrar(p:Producto){if(!p.id||!confirm('¿Eliminar el producto '+p.nombre+'?'))return;this.error.set('');this.mensaje.set('');this.productosApi.eliminarProducto(p.id).subscribe({next:()=>{this.mensaje.set('Producto eliminado');this.cargar()},error:e=>this.error.set('No se pudo borrar el producto. '+textoDeError(e,{409:'El producto tiene ventas o valoraciones y no puede borrarse.'}))})}
 }

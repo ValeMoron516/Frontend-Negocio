@@ -3,14 +3,13 @@
     <div>
       <h2>Listado de Productos</h2>
       <p class="subtitulo">
-        Endpoints: <code>GET {{ endpointProductosUrl }}</code> y <code>GET {{ endpointCategoriasUrl }}</code>
+        Endpoints: <code>GET {{ endpointProductosUrl }}</code> y
+        <code>GET {{ endpointCategoriasUrl }}</code>
       </p>
     </div>
 
     <div class="acciones">
-      <a routerLink="/productos/nuevo" class="btn btn-exito">
-        + Nuevo Producto
-      </a>
+      <a routerLink="/productos/nuevo" class="btn btn-exito"> + Nuevo Producto </a>
       <button type="button" class="btn btn-primario" (click)="cargarDatosDesdeApi()">
         Reintentar conexión API
       </button>
@@ -23,7 +22,9 @@
   <!-- Estado 1: Cargando datos -->
   @if (cargando()) {
     <div class="estado-caja estado-cargando">
-      <p>Consultando productos en <strong>{{ endpointProductosUrl }}</strong>...</p>
+      <p>
+        Consultando productos en <strong>{{ endpointProductosUrl }}</strong>...
+      </p>
     </div>
   }
 
@@ -33,8 +34,9 @@
       <h3>⚠️ Sin conexión con el Backend</h3>
       <p>{{ mensajeError() }}</p>
       <p class="ayuda-error">
-        <strong>Tip para alumnos:</strong> Abrí las Herramientas de Desarrollador del navegador (F12 &rarr; pestaña <em>Network / Red</em>)
-        para ver la petición HTTP que intentó hacer Angular, o hacé clic en <em>"Ver datos de prueba (Mock)"</em> arriba para previsualizar la tabla.
+        <strong>Tip para alumnos:</strong> Abrí las Herramientas de Desarrollador del navegador (F12
+        &rarr; pestaña <em>Network / Red</em>) para ver la petición HTTP que intentó hacer Angular,
+        o hacé clic en <em>"Ver datos de prueba (Mock)"</em> arriba para previsualizar la tabla.
       </p>
     </div>
   }
@@ -42,7 +44,11 @@
   <!-- Aviso cuando se están viendo datos simulados -->
   @if (usandoDatosDePrueba()) {
     <div class="estado-caja estado-aviso">
-      <span>🧪 Estás visualizando <strong>datos de prueba locales</strong> (incluyendo el cruce con Categorías). Podés probar el botón <strong>"+ Nuevo Producto"</strong> para simular un alta.</span>
+      <span
+        >🧪 Estás visualizando <strong>datos de prueba locales</strong> (incluyendo el cruce con
+        Categorías). Podés probar el botón <strong>"+ Nuevo Producto"</strong> para simular un
+        alta.</span
+      >
     </div>
   }
 
@@ -71,9 +77,13 @@
               <td>
                 <span class="badge-categoria">{{ obtenerNombreCategoria(prod.categoria) }}</span>
               </td>
-              <td class="columna-numero">{{ prod.costo | currency:'ARS':'symbol-narrow':'1.0-2' }}</td>
-              <td class="columna-numero celda-precio">{{ prod.precio | currency:'ARS':'symbol-narrow':'1.0-2' }}</td>
-              <td class="celda-fecha">{{ prod.ultimaModificacion | date:'dd/MM/yyyy HH:mm' }}</td>
+              <td class="columna-numero">
+                {{ prod.costo | currency: 'ARS' : 'symbol-narrow' : '1.0-2' }}
+              </td>
+              <td class="columna-numero celda-precio">
+                {{ prod.precio | currency: 'ARS' : 'symbol-narrow' : '1.0-2' }}
+              </td>
+              <td class="celda-fecha">{{ prod.ultimaModificacion | date: 'dd/MM/yyyy HH:mm' }}</td>
             </tr>
           }
         </tbody>
@@ -84,7 +94,9 @@
   <!-- Estado 4: El backend respondió pero la tabla de PostgreSQL está vacía -->
   @if (!cargando() && !mensajeError() && productos().length === 0) {
     <div class="estado-caja estado-vacio">
-      <p>La API respondió correctamente, pero todavía no hay productos cargados en la base de datos.</p>
+      <p>
+        La API respondió correctamente, pero todavía no hay productos cargados en la base de datos.
+      </p>
     </div>
   }
 </section>

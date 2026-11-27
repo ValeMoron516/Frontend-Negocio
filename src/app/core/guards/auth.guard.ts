@@ -21,5 +21,5 @@ export const authGuard: CanActivateFn = (_route, state) => {
   }
 
   // Redirige al login si intenta entrar a una pantalla protegida sin token
-  return router.createUrlTree(['/login'], {queryParams:{returnUrl:state.url}});
+  return router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
