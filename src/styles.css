@@ -2355,6 +2355,26 @@ button.quick-action {
 .business-hero h1 {
   font-size: 2.3rem;
   margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.business-hero-content {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-width: 0;
+}
+.business-hero-image {
+  width: 100px;
+  height: 100px;
+  flex: 0 0 100px;
+  object-fit: cover;
+  border: 2px solid #ffffff80;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 20px #001c3d35;
+}
+.business-hero-content > div {
+  min-width: 0;
 }
 .business-hero p {
   color: #e4f2ff;
@@ -2707,6 +2727,18 @@ select:focus-visible {
 
   .business-hero h1 {
     font-size: 1.7rem;
+  }
+
+  .business-hero-content {
+    align-items: flex-start;
+    gap: 15px;
+  }
+
+  .business-hero-image {
+    width: 76px;
+    height: 76px;
+    flex-basis: 76px;
+    border-radius: 13px;
   }
 
   .account-panel {
