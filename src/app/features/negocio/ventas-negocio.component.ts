@@ -4,6 +4,7 @@ import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {Negocio, NegocioApiService, Venta} from '../../core/services/negocio-api.service';
 import {PrecioArPipe} from '../../shared/precio-ar.pipe';
+import {textoDeError} from '../../core/utils/mensaje-error';
 
 /** Página de pedidos y ventas de los comercios propios, sin datos simulados. */
 @Component({
@@ -193,7 +194,7 @@ export class VentasNegocioComponent implements OnInit {
         this.negociosCargados = false;
         this.cargandoNegocios.set(false);
         this.ventas.set([]);
-        this.error.set('No se pudieron consultar tus negocios (HTTP ' + e.status + ').');
+        this.error.set('No se pudieron consultar tus negocios. ' + textoDeError(e));
       }
     });
   }
@@ -234,7 +235,7 @@ export class VentasNegocioComponent implements OnInit {
         if (this.negocioId() !== id) return;
         this.ventas.set([]);
         this.cargandoVentas.set(false);
-        this.error.set('No se pudieron consultar los pedidos (HTTP ' + e.status + ').');
+        this.error.set('No se pudieron consultar los pedidos. ' + textoDeError(e));
       }
     });
   }
@@ -262,7 +263,7 @@ export class VentasNegocioComponent implements OnInit {
       },
       error: e => {
         this.actualizando.set(0);
-        this.error.set(e?.error?.error || 'No se pudo actualizar el estado (HTTP ' + e.status + ').');
+        this.error.set(e?.error?.error || 'No se pudo actualizar el estado. ' + textoDeError(e));
       }
     });
   }
