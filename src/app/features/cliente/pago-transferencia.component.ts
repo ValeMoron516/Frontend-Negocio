@@ -2,7 +2,7 @@ import {CommonModule} from '@angular/common';
 import {Component, OnInit, inject, signal} from '@angular/core';
 import {ActivatedRoute, RouterLink} from '@angular/router';
 import {PrecioArPipe} from '../../shared/precio-ar.pipe';
-import {Negocio, NegocioApiService, Venta} from '../../core/services/negocio-api.service';
+import {DatosTransferenciaNegocio, Negocio, NegocioApiService, Venta} from '../../core/services/negocio-api.service';
 
 /**
  * Instrucciones de pago para compras propias. No da por acreditado un pago.
@@ -43,7 +43,7 @@ import {Negocio, NegocioApiService, Venta} from '../../core/services/negocio-api
 
       <div *ngIf="pedido.estado==='PENDIENTE'" style="margin-top:1.25rem;">
         <h3>Transferencia bancaria</h3>
-        <ng-container *ngIf="negocios()[pedido.negocioId] as negocio; else datosPendientes">
+        <ng-container *ngIf="datosTransferencia()[pedido.id] as negocio; else datosPendientes">
           <div *ngIf="negocio.aliasBancario && negocio.titularCuenta; else datosPendientes">
             <p class="helper-text">Transferí el importe exacto al alias del negocio. Verificá el titular en tu banco antes de confirmar.</p>
             <div class="summary-line"><span>Alias</span><strong>{{negocio.aliasBancario}}</strong></div>
@@ -55,9 +55,9 @@ import {Negocio, NegocioApiService, Venta} from '../../core/services/negocio-api
           <p class="helper-text" role="status">Este negocio todavía no configuró los datos para transferencias. No transfieras hasta tener el alias y el titular confirmados por el comercio.</p>
         </ng-template>
 
-        <div style="margin-top: 1rem;" *ngIf="negocios()[pedido.negocioId] as negocio">
-          <a *ngIf="enlaceWhatsApp(negocio,pedido) as enlace" class="btn btn-primary" [href]="enlace" target="_blank" rel="noopener noreferrer">Contactar por WhatsApp y adjuntar comprobante ↗</a>
-          <p *ngIf="!enlaceWhatsApp(negocio,pedido)" class="helper-text">El comercio todavía no configuró un WhatsApp de contacto.</p>
+        <div style="margin-top: 1rem;" *ngIf="datosTransferencia()[pedido.id] as negocio">
+          <a *ngIf="negocio.aliasBancario && negocio.titularCuenta && enlaceWhatsApp(negocio,pedido) as enlace" class="btn btn-primary" [href]="enlace" target="_blank" rel="noopener noreferrer">Contactar por WhatsApp y adjuntar comprobante ↗</a>
+          <p *ngIf="!enlaceWhatsApp(negocio,pedido)" class="helper-text">El comercio todavía no configuró un WhatsApp de contacto válido.</p>
         </div>
         <p class="helper-text">El botón abre WhatsApp con el mensaje preparado. Vos adjuntás el comprobante. Enviarlo no confirma el pago: el negocio debe verificar la acreditación antes de marcarlo PAGADO.</p>
       </div>
@@ -70,6 +70,7 @@ export class PagoTransferenciaComponent implements OnInit {
   private route = inject(ActivatedRoute);
   pedidos = signal<Venta[]>([]);
   negocios = signal<Record<number, Negocio>>({});
+  datosTransferencia = signal<Record<number, DatosTransferenciaNegocio>>({});
   cargando = signal(true);
   error = signal('');
   mensaje = signal('');
@@ -89,6 +90,12 @@ export class PagoTransferenciaComponent implements OnInit {
         this.pedidos.set(propias);
         this.cargando.set(false);
         if (propias.length !== ids.length) this.error.set('Algunos pedidos no se encontraron en tu cuenta.');
+        for (const pedido of propias.filter(v => v.estado === 'PENDIENTE')) {
+          this.api.datosTransferenciaVenta(pedido.id).subscribe({
+            next: datos => this.datosTransferencia.update(actual => ({...actual, [pedido.id]: datos})),
+            error: () => { /* Los datos no están disponibles; se muestra el aviso. */ }
+          });
+        }
         for (const negocioId of new Set(propias.map(v => v.negocioId))) {
           this.api.negocioPorId(negocioId).subscribe({
             next: negocio => this.negocios.update(actual => ({...actual, [negocioId]: negocio})),
@@ -111,10 +118,10 @@ export class PagoTransferenciaComponent implements OnInit {
     }
   }
 
-  enlaceWhatsApp(negocio: Negocio, pedido: Venta): string | null {
-    const telefono = (negocio.whatsapp || '').replace(/\D/g, '');
+  enlaceWhatsApp(negocio: DatosTransferenciaNegocio, pedido: Venta): string | null {
+    const telefono = (negocio.whatsappComercial || '').replace(/\D/g, '');
     if (!/^\d{10,15}$/.test(telefono)) return null;
-    const mensaje = `Hola, soy cliente de ${negocio.nombre}. Quiero enviar el comprobante del pedido #${pedido.id}, importe ${new Intl.NumberFormat('es-AR', {style:'currency', currency:'ARS'}).format(pedido.total)}. Adjunto el comprobante en este chat.`;
+    const mensaje = `Hola, quiero enviar el comprobante del pedido #${pedido.id}, importe ${new Intl.NumberFormat('es-AR', {style:'currency', currency:'ARS'}).format(pedido.total)}. Adjunto el comprobante en este chat.`;
     return `https://wa.me/${telefono}?text=${encodeURIComponent(mensaje)}`;
   }
 }
