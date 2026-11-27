@@ -264,7 +264,8 @@ import { visualProducto } from '../../shared/producto-visual';
               Necesitás una compra entregada.
             </p>
             <p *ngIf="opcionesValoracion().length" class="helper-text">
-              Solo se pueden valorar compras entregadas. El servidor comprueba si ya valoraste.
+              Solo se pueden valorar compras entregadas, y no podés valorar tu propio negocio ni tus
+              propios productos. El servidor comprueba si ya valoraste.
             </p>
             <div class="account-form-actions">
               <button
@@ -411,8 +412,11 @@ export class ClienteComponent implements OnInit {
             : e.status === 401
               ? 'Tu sesión venció. Volvé a iniciar sesión.'
               : 'No se pudo enviar la valoración. ' +
-                textoDeError(e, { 403: 'Solo podés valorar compras que ya te entregaron.' }),
+                textoDeError(e, {
+                  403: 'No tenés permiso para valorar esto: solo se valoran compras entregadas, y no podés valorar tu propio negocio ni tus propios productos.',
+                }),
         );
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       },
     });
   }
