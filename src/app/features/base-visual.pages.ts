@@ -95,10 +95,10 @@ import { catchError } from 'rxjs/operators';
           *ngFor="let n of negocios().slice(0, 3)"
         >
           <div class="store-card-content">
-            <strong>{{ n.nombre }}</strong
+            <a [routerLink]="['/negocios', n.id]" class="store-name-link"><strong>{{ n.nombre }}</strong></a
             ><small>{{ n.descripcion || 'Comercio local' }}</small>
             <div class="store-card-actions">
-              <a [routerLink]="['/negocios', n.id]">Ver productos →</a
+              <a [routerLink]="['/negocios', n.id]">Ver perfil →</a><a [routerLink]="['/negocios', n.id, 'productos']">Ver productos →</a
               ><a [routerLink]="['/negocios', n.id, 'valoraciones']">Opiniones →</a>
             </div>
           </div>
