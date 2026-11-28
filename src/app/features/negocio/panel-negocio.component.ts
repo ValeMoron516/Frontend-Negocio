@@ -4,6 +4,7 @@ import {FormsModule} from '@angular/forms';
 import {RouterLink} from '@angular/router';
 import {NegocioApiService,Negocio,Venta} from '../../core/services/negocio-api.service';
 import {AuthService} from '../../core/services/auth.service';
+import {textoDeError} from '../../core/utils/mensaje-error';
 import {PrecioArPipe} from '../../shared/precio-ar.pipe';
 @Component({standalone:true,imports:[CommonModule,FormsModule,RouterLink,PrecioArPipe],template:`
 <div class="account-layout">
@@ -34,8 +35,8 @@ export class PanelNegocioComponent implements OnInit {
  imagenFallida(event:Event){(event.target as HTMLImageElement).src='/branding/logo-negocio.png';}
  seleccionado(){return this.negociosReales().find(n=>n.id===this.negocioId())||null;}
  totalVentas(){return this.ventas().reduce((x,v)=>x+Number(v.total||0),0);}
- cargar(){this.error.set('');this.api.misNegocios().subscribe({next:ns=>{this.negocios.set(ns);const reales=this.negociosReales();this.elegir(reales.some(n=>n.id===this.negocioId())?this.negocioId():(reales[0]?.id||0));},error:e=>this.error.set('No se pudieron cargar tus negocios (HTTP '+e.status+').')});}
+ cargar(){this.error.set('');this.api.misNegocios().subscribe({next:ns=>{this.negocios.set(ns);const reales=this.negociosReales();this.elegir(reales.some(n=>n.id===this.negocioId())?this.negocioId():(reales[0]?.id||0));},error:e=>this.error.set('No se pudieron cargar tus negocios. '+textoDeError(e))});}
  elegir(id:number){const n=this.negociosReales().find(x=>x.id===Number(id));this.negocioId.set(n?.id||0);this.nombre=n?.nombre||'';this.descripcion=n?.descripcion||'';this.imagenUrl=n?.imagenUrl||'';this.aliasBancario=n?.aliasBancario||'';this.titularCuenta=n?.titularCuenta||'';this.whatsappComercial=n?.whatsappComercial||'';this.ventas.set([]);if(n)this.cargarVentas(n.id);}
- cargarVentas(id:number){this.cargandoVentas.set(true);this.api.ventasNegocio(id).subscribe({next:vs=>{if(this.negocioId()!==id)return;this.ventas.set(vs);this.cargandoVentas.set(false);},error:e=>{if(this.negocioId()!==id)return;this.error.set('No se pudieron cargar las ventas (HTTP '+e.status+').');this.cargandoVentas.set(false);}});}
- guardarNegocio(){const n=this.seleccionado();if(!n||!this.nombre.trim())return;this.guardando.set(true);this.error.set('');this.api.actualizarNegocio(n.id,{nombre:this.nombre.trim(),descripcion:this.descripcion.trim(),imagenUrl:this.imagenUrl.trim(),aliasBancario:this.aliasBancario.trim(),titularCuenta:this.titularCuenta.trim(),whatsappComercial:this.whatsappComercial.trim()}).subscribe({next:()=>{this.guardando.set(false);this.mensaje.set('Datos del negocio actualizados.');this.cargar();},error:e=>{this.guardando.set(false);this.error.set('No se pudo actualizar el negocio (HTTP '+e.status+').');}});}
+ cargarVentas(id:number){this.cargandoVentas.set(true);this.api.ventasNegocio(id).subscribe({next:vs=>{if(this.negocioId()!==id)return;this.ventas.set(vs);this.cargandoVentas.set(false);},error:e=>{if(this.negocioId()!==id)return;this.error.set('No se pudieron cargar las ventas. '+textoDeError(e));this.cargandoVentas.set(false);}});}
+ guardarNegocio(){const n=this.seleccionado();if(!n||!this.nombre.trim())return;this.guardando.set(true);this.error.set('');this.api.actualizarNegocio(n.id,{nombre:this.nombre.trim(),descripcion:this.descripcion.trim(),imagenUrl:this.imagenUrl.trim(),aliasBancario:this.aliasBancario.trim(),titularCuenta:this.titularCuenta.trim(),whatsappComercial:this.whatsappComercial.trim()}).subscribe({next:()=>{this.guardando.set(false);this.mensaje.set('Datos del negocio actualizados.');this.cargar();},error:e=>{this.guardando.set(false);this.error.set('No se pudo actualizar el negocio. '+textoDeError(e));}});}
 }
