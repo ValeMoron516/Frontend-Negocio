@@ -30,7 +30,7 @@ import { ProductoTarjetaComponent } from '../../../shared/producto-tarjeta.compo
           {{ negocioId ? (negocio()?.descripcion || 'Productos disponibles de este comercio.') : 'Buscá productos, compará precios y agregá al carrito.' }}
         </p>
         <div *ngIf="negocioId" class="store-page-links">
-          <a routerLink="/negocios" class="text-link">← Volver a todos los negocios</a>
+          <a [routerLink]="['/negocios', negocioId]" class="text-link">← Volver al perfil del negocio</a>
           <a [routerLink]="['/negocios', negocioId, 'valoraciones']" class="btn btn-soft">Ver valoraciones del negocio →</a>
         </div>
       </div>
@@ -167,7 +167,7 @@ export class ProductoListaComponent implements OnInit, OnDestroy {
   }
 
   buscar(): void {
-    const ruta = this.negocioId ? ['/negocios', this.negocioId] : ['/productos'];
+    const ruta = this.negocioId ? ['/negocios', this.negocioId, 'productos'] : ['/productos'];
     void this.router.navigate(ruta, {
       queryParams: this.busqueda.trim() ? { texto: this.busqueda.trim() } : {},
     });
@@ -227,7 +227,7 @@ export class ProductoListaComponent implements OnInit, OnDestroy {
     this.soloDisponibles = false;
     this.orden = 'relevancia';
     this.busqueda = '';
-    const ruta = this.negocioId ? ['/negocios', this.negocioId] : ['/productos'];
+    const ruta = this.negocioId ? ['/negocios', this.negocioId, 'productos'] : ['/productos'];
     void this.router.navigate(ruta, { queryParams: {} }).then((ok) => {
       if (ok) this.cargar();
     });

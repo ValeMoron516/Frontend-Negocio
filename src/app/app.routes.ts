@@ -17,6 +17,7 @@ import {VentasNegocioComponent} from './features/negocio/ventas-negocio.componen
 import {PanelAdminComponent} from './features/admin/panel-admin.component';
 import {InicioVisualComponent} from './features/base-visual.pages';
 import {NegociosComponent} from './features/negocios/negocios.component';
+import {NegocioDetalleComponent} from './features/negocios/negocio-detalle.component';
 import {SolicitudNegocioComponent} from './features/cliente/solicitud-negocio.component';
 import {MisProductosComponent} from './features/negocio/mis-productos.component';
 import {UsuariosAdminComponent} from './features/admin/usuarios-admin.component';
@@ -29,7 +30,8 @@ export const routes:Routes=[
  {path:'panel-admin',redirectTo:'admin',pathMatch:'full'},
  {path:'productos',component:ProductoListaComponent},
  {path:'negocios',component:NegociosComponent},
- {path:'negocios/:id',component:ProductoListaComponent},
+ {path:'negocios/:id',component:NegocioDetalleComponent},
+ {path:'negocios/:id/productos',component:ProductoListaComponent},
  {path:'solicitar-negocio',component:SolicitudNegocioComponent,canActivate:[authGuard]},
  {path:'cliente',component:ClienteComponent,canActivate:[authGuard],data:{vista:'resumen'}},
  {path:'cliente/compras',component:ClienteComponent,canActivate:[authGuard],data:{vista:'compras'}},

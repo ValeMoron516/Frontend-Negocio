@@ -24,8 +24,8 @@ import {textoDeError} from '../../core/utils/mensaje-error';
     <section class="public-store-grid public-store-grid-all" aria-label="Listado de negocios" *ngIf="!cargando() && !error()">
       <article class="public-store-link public-store-card" *ngFor="let n of negocios()">
         <img class="public-store-image" [src]="n.imagenUrl || '/branding/logo-negocio.png'" [alt]="'Imagen de ' + n.nombre" (error)="imagenFallida($event)">
-        <div class="store-card-content"><strong>{{n.nombre}}</strong><small>{{n.descripcion || 'Comercio local'}}</small>
-          <div class="store-card-actions"><a [routerLink]="['/negocios', n.id]">Ver productos →</a><a [routerLink]="['/negocios', n.id, 'valoraciones']">Leer valoraciones →</a></div>
+        <div class="store-card-content"><a class="store-name-link" [routerLink]="['/negocios', n.id]"><strong>{{n.nombre}}</strong></a><small>{{n.descripcion || 'Comercio local'}}</small>
+          <div class="store-card-actions"><a [routerLink]="['/negocios', n.id]">Ver perfil →</a><a [routerLink]="['/negocios', n.id, 'productos']">Ver productos →</a><a [routerLink]="['/negocios', n.id, 'valoraciones']">Leer valoraciones →</a></div>
         </div>
       </article>
     </section>
