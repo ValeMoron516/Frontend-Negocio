@@ -90,16 +90,18 @@ import { catchError } from 'rxjs/operators';
       <p *ngIf="errorNegocios()" class="error-banner" role="alert">{{ errorNegocios() }}</p>
       <p *ngIf="cargandoNegocios()" role="status">Cargando negocios...</p>
       <div class="public-store-grid" *ngIf="!cargandoNegocios()">
-        <article
-          class="public-store-link public-store-card"
-          *ngFor="let n of negocios().slice(0, 3)"
-        >
+        <article class="public-store-link public-store-card" *ngFor="let n of negocios().slice(0, 3)">
+          <img class="public-store-image"
+            [src]="n.imagenUrl || '/branding/logo-negocio.png'"
+            [alt]="'Imagen de ' + n.nombre"
+            (error)="imagenFallida($event)" />
           <div class="store-card-content">
-            <a [routerLink]="['/negocios', n.id]" class="store-name-link"><strong>{{ n.nombre }}</strong></a
-            ><small>{{ n.descripcion || 'Comercio local' }}</small>
+            <a class="store-name-link" [routerLink]="['/negocios', n.id]"><strong>{{ n.nombre }}</strong></a>
+            <small>{{ n.descripcion || 'Comercio local' }}</small>
             <div class="store-card-actions">
-              <a [routerLink]="['/negocios', n.id]">Ver perfil →</a><a [routerLink]="['/negocios', n.id, 'productos']">Ver productos →</a
-              ><a [routerLink]="['/negocios', n.id, 'valoraciones']">Opiniones →</a>
+              <a [routerLink]="['/negocios', n.id]">Ver perfil â†’</a>
+              <a [routerLink]="['/negocios', n.id, 'productos']">Ver productos â†’</a>
+              <a [routerLink]="['/negocios', n.id, 'valoraciones']">Leer valoraciones â†’</a>
             </div>
           </div>
         </article>
@@ -145,6 +147,12 @@ export class InicioVisualComponent implements OnInit {
     this.aviso.set(`${producto.nombre} agregado al carrito.`);
   }
 
+  imagenFallida(event: Event): void {
+    const imagen = event.target as HTMLImageElement;
+    if (!imagen.src.endsWith('/branding/logo-negocio.png')) {
+      imagen.src = '/branding/logo-negocio.png';
+    }
+  }
   private cargarPromedios(productos: Producto[]): void {
     const conId = productos.filter(
       (producto): producto is Producto & { id: number } =>
