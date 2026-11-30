@@ -8,7 +8,7 @@ export interface Producto {
   descripcion: string;
   precio: number;
   stock: number;
-  /** Ruta pública de la fotografía, por ejemplo: /products/teclado.webp. */
+  /** Carpeta pública de fotografías, por ejemplo: img/productos/1. */
   imagenUrl?: string | null;
 }
 export interface Paginacion<T> {

@@ -9,13 +9,52 @@
 
 <ng-container *ngIf="!cargando() && producto() as p">
   <section class="product-detail-layout">
-    <div class="product-detail-image-panel">
-      <img
-        class="product-detail-image"
-        [src]="imagenUrl(p)"
-        [alt]="'Fotografía de ' + p.nombre"
-        (error)="imagenFallida($event)"
-      />
+    <div class="product-detail-gallery">
+      <div class="product-detail-image-panel">
+        <img
+          class="product-detail-image"
+          [src]="imagenActual()"
+          [alt]="'Fotografía ' + (indiceImagenActual() + 1) + ' de ' + p.nombre"
+          fetchpriority="high"
+          (error)="imagenFallida($event)"
+        />
+
+        <button
+          *ngIf="imagenes().length > 1"
+          type="button"
+          class="product-detail-image-nav product-detail-image-prev"
+          aria-label="Ver imagen anterior"
+          (click)="imagenAnterior()"
+        >
+          ‹
+        </button>
+        <button
+          *ngIf="imagenes().length > 1"
+          type="button"
+          class="product-detail-image-nav product-detail-image-next"
+          aria-label="Ver imagen siguiente"
+          (click)="imagenSiguiente()"
+        >
+          ›
+        </button>
+        <span *ngIf="imagenes().length > 1" class="product-detail-image-counter">
+          {{ indiceImagenActual() + 1 }} / {{ imagenes().length }}
+        </span>
+      </div>
+
+      <div *ngIf="imagenes().length > 1" class="product-detail-thumbnails" aria-label="Todas las imágenes del producto">
+        <button
+          *ngFor="let imagen of imagenes(); let i = index"
+          type="button"
+          class="product-detail-thumbnail"
+          [class.active]="indiceImagenActual() === i"
+          [attr.aria-label]="'Ver imagen ' + (i + 1)"
+          [attr.aria-pressed]="indiceImagenActual() === i"
+          (click)="seleccionarImagen(i)"
+        >
+          <img [src]="imagen" [alt]="'Miniatura ' + (i + 1) + ' de ' + p.nombre" loading="lazy" (error)="imagenFallida($event)" />
+        </button>
+      </div>
     </div>
 
     <div class="product-detail-information">
