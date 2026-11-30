@@ -5,7 +5,8 @@ import { NegocioApiService, Negocio } from '../../core/services/negocio-api.serv
 import { ProductoService } from '../../core/services/producto.service';
 import { Producto } from '../../core/models/producto.model';
 import { PrecioArPipe } from '../../shared/precio-ar.pipe';
-import { urlImagenProducto } from '../../shared/producto-imagen';
+import { IMAGEN_PRODUCTO_FALLBACK } from '../../shared/producto-imagen';
+import { ProductoImagenesService } from '../../shared/producto-imagenes.service';
 import { textoDeError } from '../../core/utils/mensaje-error';
 
 @Component({
@@ -58,7 +59,7 @@ import { textoDeError } from '../../core/utils/mensaje-error';
           <div class="store-detail-products" *ngIf="!cargandoProductos() && !errorProductos()">
             <a class="store-detail-product" *ngFor="let producto of productos().slice(0, 8)"
               [routerLink]="['/productos', producto.id]">
-              <img [src]="imagenProducto(producto.imagenUrl)" [alt]="'Imagen de ' + producto.nombre" (error)="imagenProductoFallida($event)" loading="lazy" />
+              <img [src]="imagenProducto(producto.id)" [alt]="'Imagen de ' + producto.nombre" (error)="imagenProductoFallida($event)" loading="lazy" />
               <strong>{{producto.nombre}}</strong>
               <small>{{producto.descripcion}}</small>
               <strong>{{producto.precio | precioAr}}</strong>
@@ -80,7 +81,12 @@ export class NegocioDetalleComponent implements OnInit {
   readonly cargandoProductos = signal(true);
   readonly error = signal('');
   readonly errorProductos = signal('');
-  readonly imagenProducto = urlImagenProducto;
+  private readonly imagenesApi = inject(ProductoImagenesService);
+  readonly portadas = signal<Record<number, string>>({});
+
+  imagenProducto(id?: number): string {
+    return id === undefined ? IMAGEN_PRODUCTO_FALLBACK : (this.portadas()[id] || IMAGEN_PRODUCTO_FALLBACK);
+  }
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
@@ -96,7 +102,23 @@ export class NegocioDetalleComponent implements OnInit {
   }
   private cargarProductos(id: number): void {
     this.productosApi.obtenerProductos().subscribe({
-      next: lista => { this.productos.set(lista.filter(p => p.negocioId === id)); this.cargandoProductos.set(false); },
+      next: lista => {
+        const productos = lista.filter(p => p.negocioId === id);
+        this.productos.set(productos);
+        this.portadas.set({});
+        this.cargandoProductos.set(false);
+
+        for (const producto of productos.slice(0, 8)) {
+          const productoId = producto.id;
+          if (productoId === undefined) continue;
+          this.imagenesApi.obtenerImagenes(producto.imagenUrl).subscribe(imagenes => {
+            this.portadas.update(actual => ({
+              ...actual,
+              [productoId]: imagenes[0] || IMAGEN_PRODUCTO_FALLBACK
+            }));
+          });
+        }
+      },
       error: e => { this.errorProductos.set('No se pudieron cargar los productos. ' + textoDeError(e)); this.cargandoProductos.set(false); }
     });
   }

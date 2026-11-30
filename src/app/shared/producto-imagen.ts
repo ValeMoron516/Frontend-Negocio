@@ -23,3 +23,10 @@ export function rutaPublicaImagenProducto(imagenUrl?: string | null): string | n
 export function esArchivoImagenProducto(ruta: string): boolean {
   return /\.(avif|bmp|gif|jpe?g|png|svg|webp)(?:[?#].*)?$/i.test(ruta);
 }
+
+export function urlImagenProducto(imagenUrl?: string | null): string {
+  const ruta = rutaPublicaImagenProducto(imagenUrl);
+  return ruta && esArchivoImagenProducto(ruta)
+    ? ruta
+    : IMAGEN_PRODUCTO_FALLBACK;
+}
