@@ -1,10 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, inject, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { Producto } from '../core/models/producto.model';
 import { PromedioValoracionProducto } from '../core/models/valoracion-producto.model';
 import { PrecioArPipe } from './precio-ar.pipe';
-import { urlImagenProducto } from './producto-imagen';
+import { IMAGEN_PRODUCTO_FALLBACK } from './producto-imagen';
+import { ProductoImagenesService } from './producto-imagenes.service';
 
 /** Tarjeta pública compartida por el inicio y el catálogo. */
 @Component({
@@ -22,7 +24,7 @@ import { urlImagenProducto } from './producto-imagen';
         <div class="public-product-image-link">
           <img
             class="public-product-image"
-            [src]="imagenProducto(producto)"
+            [src]="imagenPrincipal()"
             [alt]="'Fotografía de ' + producto.nombre"
             loading="lazy"
             (error)="imagenProductoFallida($event)"
@@ -67,21 +69,33 @@ import { urlImagenProducto } from './producto-imagen';
     </article>
   `,
 })
-export class ProductoTarjetaComponent {
+export class ProductoTarjetaComponent implements OnChanges, OnDestroy {
+  private readonly imagenesApi = inject(ProductoImagenesService);
+  private imagenesSubscription?: Subscription;
+  readonly imagenPrincipal = signal(IMAGEN_PRODUCTO_FALLBACK);
   @Input({ required: true }) producto!: Producto;
   @Input() promedio: PromedioValoracionProducto | null = null;
   @Input() agregado = false;
 
   @Output() readonly agregarProducto = new EventEmitter<Producto>();
 
-  imagenProducto(producto: Producto): string {
-    return urlImagenProducto(producto.imagenUrl);
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!changes['producto']) return;
+
+    this.imagenesSubscription?.unsubscribe();
+    this.imagenPrincipal.set(IMAGEN_PRODUCTO_FALLBACK);
+    this.imagenesSubscription = this.imagenesApi.obtenerImagenes(this.producto?.imagenUrl).subscribe((imagenes) => {
+      this.imagenPrincipal.set(imagenes[0] || IMAGEN_PRODUCTO_FALLBACK);
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.imagenesSubscription?.unsubscribe();
   }
 
   imagenProductoFallida(event: Event): void {
     const imagen = event.target as HTMLImageElement;
-    if (imagen.dataset['fallbackApplied'] === 'true') return;
-    imagen.dataset['fallbackApplied'] = 'true';
-    imagen.src = '/icons/package.svg';
+    if (imagen.src.endsWith(IMAGEN_PRODUCTO_FALLBACK)) return;
+    imagen.src = IMAGEN_PRODUCTO_FALLBACK;
   }
 }
