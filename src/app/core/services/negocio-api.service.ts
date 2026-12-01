@@ -6,6 +6,7 @@ export interface Venta {numeroComprobante?:string|null;numeroEnvio?:string|null;
 export interface Negocio {id:number;usuarioId:number;nombre:string;descripcion:string;esDemo?:boolean;aliasBancario?:string|null;titularCuenta?:string|null;whatsappComercial?:string|null;imagenUrl?:string|null;}
 export interface DatosTransferenciaNegocio {aliasBancario:string|null;titularCuenta:string|null;whatsappComercial:string|null;}
 export interface SolicitudNegocio {id:number;solicitanteId:number;nombre:string;descripcion:string;estado:string;motivoRechazo?:string;}
+export interface ComercioAdmin {id:number;nombre:string;descripcion:string;habilitado:boolean;}
 export interface UsuarioAdmin {id:number;nombre:string;apellido?:string;email:string;telefono?:string;fechaRegistro?:string;}
 export interface Pagina<T> {data:T[];meta?:{totalPages?:number;page?:number;totalElements?:number;[k:string]:unknown};}
 @Injectable({providedIn:'root'}) export class NegocioApiService {
@@ -38,6 +39,8 @@ export interface Pagina<T> {data:T[];meta?:{totalPages?:number;page?:number;tota
  negocioPorId(id:number){return this.http.get<Negocio>(this.base+'/negocio/'+id);}
  obtenerNegocio(id:number){return this.http.get<Negocio>(this.base+"/negocio/"+id);}
  misNegocios(){return this.http.get<Negocio[]>(this.base+'/negocio/mios');}
+ comerciosAdmin(){return this.http.get<ComercioAdmin[]>(this.base+'/negocio/admin/listado');}
+ cambiarHabilitacion(id:number,habilitado:boolean){return this.http.patch<ComercioAdmin>(this.base+'/negocio/admin/'+id+'/habilitacion',{habilitado});}
  solicitudesNegocio(){return this.http.get<SolicitudNegocio[]>(this.base+'/solicitudes-negocio');}
  misSolicitudes(){return this.http.get<SolicitudNegocio[]>(this.base+'/solicitudes-negocio/mias');}
  buscarNegocios(nombre=''){return this.http.get<Negocio[]>(this.base+'/negocio/buscarPorNombre',{params:{nombre}});}

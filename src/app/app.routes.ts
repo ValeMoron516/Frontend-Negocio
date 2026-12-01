@@ -1,3 +1,4 @@
+import { ComerciosAdminComponent } from './features/admin/comercios-admin.component';
 import { DetalleVentaListaComponent } from './features/detalle-venta/detalle-venta-lista/detalle-venta-lista.component';
 import { ValoracionNegocioListaComponent } from './features/valoracion-negocio/valoracion-negocio-lista/valoracion-negocio-lista.component';
 import {Perfil} from './perfil';
@@ -48,6 +49,7 @@ export const routes:Routes=[
  {path:'productos/nuevo',component:ProductoFormularioComponent,canActivate:[authGuard,negocioGuard]},
  {path:'productos/:id',component:ProductoDetalleComponent},
  {path:'admin',component:PanelAdminComponent,canActivate:[authGuard,adminGuard]},
+ {path:'admin/comercios',component:ComerciosAdminComponent,canActivate:[authGuard,adminGuard]},
  {path:'admin/usuarios',component:UsuariosAdminComponent,canActivate:[authGuard,adminGuard]},
  {path:'perfil',component:Perfil,canActivate:[authGuard]},
  {
