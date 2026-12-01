@@ -4,7 +4,7 @@ import {environment} from '../../../environments/environment';
 import {ValoracionNegocioService} from '../../core/services/valoracion-negocio.service';
 import {ValoracionProducto} from '../../core/models/valoracion-producto.model';
 import {PrecioArPipe} from '../../shared/precio-ar.pipe';
-import {Component,inject,signal,OnInit} from '@angular/core';import {CommonModule} from '@angular/common';import {FormsModule} from '@angular/forms';import {ActivatedRoute, Router, RouterLink, RouterLinkActive} from '@angular/router';import {ProductoService} from '../../core/services/producto.service';import {Producto} from '../../core/models/producto.model';import {AuthService} from '../../core/services/auth.service';import {NegocioApiService,Direccion,Venta} from '../../core/services/negocio-api.service';import {visualProducto} from '../../shared/producto-visual';import {textoDeError} from '../../core/utils/mensaje-error';
+import {Component,inject,signal,computed,OnInit} from '@angular/core';import {CommonModule} from '@angular/common';import {FormsModule} from '@angular/forms';import {ActivatedRoute, Router, RouterLink, RouterLinkActive} from '@angular/router';import {ProductoService} from '../../core/services/producto.service';import {Producto} from '../../core/models/producto.model';import {AuthService} from '../../core/services/auth.service';import {NegocioApiService,Direccion,Venta} from '../../core/services/negocio-api.service';import {visualProducto} from '../../shared/producto-visual';import {textoDeError} from '../../core/utils/mensaje-error';
 type PendienteValoracion = {tipo:'producto'|'negocio';id:number;nombre:string;compraId:number};
 type HistorialValoracion = {tipo:'producto'|'negocio';id:number;nombre:string;estrellas:number;comentario:string|null;fecha:string|null};
 
@@ -56,7 +56,7 @@ type HistorialValoracion = {tipo:'producto'|'negocio';id:number;nombre:string;es
       <header class="account-heading"><span class="kicker">MI CUENTA</span><h1>Valoraciones</h1><p>Calificá productos y negocios de tus compras entregadas.</p></header>
       <section class="account-panel">
         <div class="account-section-head"><div><h2>Mis valoraciones</h2><p>Una opinión por producto o comercio.</p></div><button class="btn btn-soft" type="button" (click)="cargarCompras()" [disabled]="cargandoValoraciones()||enviando()">Actualizar</button></div>
-        <div class="review-tabs"><button type="button" class="btn" [ngClass]="pestana()==='pendientes'?'btn-primary':'btn-soft'" [attr.aria-pressed]="pestana()==='pendientes'" (click)="pestana.set('pendientes')">Pendientes ({{pendientes().length}})</button><button type="button" class="btn" [ngClass]="pestana()==='historial'?'btn-primary':'btn-soft'" [attr.aria-pressed]="pestana()==='historial'" (click)="pestana.set('historial')">Publicadas ({{historial().length}})</button></div>
+        <div class="review-tabs"><button type="button" class="btn" [ngClass]="pestana()==='pendientes'?'btn-primary':'btn-soft'" [attr.aria-pressed]="pestana()==='pendientes'" (click)="pestana.set('pendientes')">Pendientes ({{cargandoValoraciones() ? "..." : totalPendientes()}})</button><button type="button" class="btn" [ngClass]="pestana()==='historial'?'btn-primary':'btn-soft'" [attr.aria-pressed]="pestana()==='historial'" (click)="pestana.set('historial')">Publicadas ({{cargandoValoraciones() ? "..." : totalPublicadas()}})</button></div>
         <p *ngIf="cargandoValoraciones()" role="status">Cargando compras y valoraciones...</p>
         <p *ngIf="!cargandoValoraciones()&&!listo()" role="alert">No se pudo verificar tu historial. Actualizá antes de valorar.</p>
         <ng-container *ngIf="listo()&&!cargandoValoraciones()">
@@ -89,6 +89,8 @@ export class ClienteComponent implements OnInit {private productosApi=inject(Pro
  private valoracionesNegocio=inject(ValoracionNegocioService);
  pendientes=signal<PendienteValoracion[]>([]);
  historial=signal<HistorialValoracion[]>([]);
+ totalPendientes=computed(()=>this.pendientes().length);
+ totalPublicadas=computed(()=>this.historial().length);
  pestana=signal<'pendientes'|'historial'>('pendientes');
  listo=signal(false);
  cargandoValoraciones=signal(false);
