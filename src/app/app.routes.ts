@@ -22,6 +22,7 @@ import {NegocioDetalleComponent} from './features/negocios/negocio-detalle.compo
 import {SolicitudNegocioComponent} from './features/cliente/solicitud-negocio.component';
 import {MisProductosComponent} from './features/negocio/mis-productos.component';
 import {UsuariosAdminComponent} from './features/admin/usuarios-admin.component';
+import {ModeracionValoracionesComponent} from './features/admin/moderacion-valoraciones.component';
 export const routes:Routes=[
  {path:'',component:InicioVisualComponent},
  {path:'login',component:LoginComponent}, {path:'registro',component:RegistroComponent},
@@ -51,6 +52,7 @@ export const routes:Routes=[
  {path:'admin',component:PanelAdminComponent,canActivate:[authGuard,adminGuard]},
  {path:'admin/comercios',component:ComerciosAdminComponent,canActivate:[authGuard,adminGuard]},
  {path:'admin/usuarios',component:UsuariosAdminComponent,canActivate:[authGuard,adminGuard]},
+ {path:'admin/valoraciones',component:ModeracionValoracionesComponent,canActivate:[authGuard,adminGuard]},
  {path:'perfil',component:Perfil,canActivate:[authGuard]},
  {
   path: 'ventas/:ventaId/detalles',
@@ -63,4 +65,3 @@ export const routes:Routes=[
 },
 {path:'**',redirectTo:''}
 ];
-
