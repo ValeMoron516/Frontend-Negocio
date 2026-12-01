@@ -9,7 +9,7 @@
       <a routerLink="/perfil" >Mi perfil</a>
 <a routerLink="/cliente" routerLinkActive="current">Mi cuenta</a>
       @if(authService.esRol('NEGOCIO') || authService.esRol('ADMIN')) {<a routerLink="/negocio" routerLinkActive="current">Mi negocio</a>} @else {<a routerLink="/solicitar-negocio" routerLinkActive="current">Registrar negocio</a>}
-      @if(authService.esRol('ADMIN')) {<a routerLink="/admin" routerLinkActive="current">Administración</a>}
+      @if(authService.esRol('ADMIN')) {<a routerLink="/admin" routerLinkActive="current" [routerLinkActiveOptions]="{exact:true}">Administración</a><a routerLink="/admin/valoraciones" routerLinkActive="current">Moderar valoraciones</a>}
     } @else {
       <a class="nav-solo-movil" routerLink="/registro" routerLinkActive="current">Crear cuenta</a>
     }

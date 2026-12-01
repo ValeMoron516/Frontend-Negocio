@@ -1,3 +1,5 @@
+import { EstadoModeracion } from './moderacion-valoraciones.model';
+
 /**
  * Modelo (Interfaz) de una valoración de negocio tal como la devuelve el backend
  * (ValoracionNegocioResponseDTO).
@@ -9,6 +11,8 @@ export interface ValoracionNegocio {
   estrellas: number; // 1 a 5
   comentario: string | null;
   fecha: string; // Fecha en formato ISO sin zona horaria (ej: "2026-10-23T10:30:00")
+  /** PENDIENTE hasta que el administrador revisa el comentario. Sin comentario se publica directo. */
+  estadoModeracion?: EstadoModeracion;
 }
 
 /**

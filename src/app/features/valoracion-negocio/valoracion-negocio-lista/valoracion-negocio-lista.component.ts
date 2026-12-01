@@ -14,6 +14,9 @@ const ERRORES_AL_CREAR: Record<number, string> = {
   409: 'Ya valoraste este negocio.',
 };
 
+const AVISO_REVISION =
+  'Tu comentario fue enviado y se publicará cuando el administrador lo apruebe.';
+
 @Component({
   selector: 'app-valoracion-negocio-lista',
   standalone: true,
@@ -33,10 +36,14 @@ export class ValoracionNegocioListaComponent implements OnInit {
   readonly opcionesEstrellas = [5, 4, 3, 2, 1];
 
   // Estado del componente usando Signals
+  // `valoraciones` son las PUBLICADAS (aprobadas): con ellas se calcula el promedio.
   valoraciones = signal<ValoracionNegocio[]>([]);
+  // Valoraciones propias del cliente que todavía no se publican (pendientes o rechazadas).
+  propiasNoPublicadas = signal<ValoracionNegocio[]>([]);
   cargando = signal<boolean>(true);
   guardando = signal<boolean>(false);
   mensajeError = signal<string | null>(null);
+  aviso = signal<string | null>(null);
 
   // Formulario "Dejar una valoración" (se vincula con [(ngModel)])
   estrellasNueva = signal<number>(5);
@@ -47,6 +54,9 @@ export class ValoracionNegocioListaComponent implements OnInit {
   estrellasEdicion = signal<number>(5);
   comentarioEdicion = signal<string>('');
 
+  // Lo que se muestra en la lista: primero las propias sin publicar, después las publicadas.
+  visibles = computed(() => [...this.propiasNoPublicadas(), ...this.valoraciones()]);
+
   promedio = computed(() => {
     const lista = this.valoraciones();
     return lista.length === 0
@@ -55,13 +65,13 @@ export class ValoracionNegocioListaComponent implements OnInit {
   });
 
   // El backend rechaza una segunda valoración del mismo cliente al mismo negocio (409),
-  // así que el formulario solo se muestra si todavía no valoró.
+  // así que el formulario solo se muestra si todavía no valoró (publicada o no).
   puedeValorar = computed(
     () =>
       this.perfilService.esCliente() &&
       this.compraEntregada() &&
       !this.cargando() &&
-      !this.valoraciones().some((v) => v.clienteId === this.perfilService.usuarioId()),
+      !this.visibles().some((v) => v.clienteId === this.perfilService.usuarioId()),
   );
 
   ngOnInit(): void {
@@ -78,25 +88,61 @@ export class ValoracionNegocioListaComponent implements OnInit {
   }
 
   /**
-   * Trae las valoraciones del negocio (GET /valoraciones-negocio/negocios/{id}/valoraciones).
+   * Trae las valoraciones publicadas del negocio (GET /valoraciones-negocio/negocios/{id}/valoraciones)
+   * y, si es un cliente, también las suyas que todavía no se publicaron.
    */
   cargarValoraciones(): void {
     this.valoracionService.obtenerPorNegocio(this.negocioId).subscribe({
       next: (datos) => {
         this.valoraciones.set(datos);
-        this.cargando.set(false);
+        this.cargarPropiasNoPublicadas();
       },
       error: (err) => {
         console.error('Error al obtener las valoraciones del negocio:', err);
         this.valoraciones.set([]);
+        this.propiasNoPublicadas.set([]);
         this.cargando.set(false);
         this.mensajeError.set(textoDeError(err));
       },
     });
   }
 
+  /** GET /valoraciones-negocio/clientes/{id}/valoraciones-negocios: trae todas las del cliente. */
+  private cargarPropiasNoPublicadas(): void {
+    const miId = this.perfilService.usuarioId();
+    if (!this.perfilService.esCliente() || !miId) {
+      this.propiasNoPublicadas.set([]);
+      this.cargando.set(false);
+      return;
+    }
+    this.valoracionService.obtenerPorCliente(miId).subscribe({
+      next: (propias) => {
+        this.propiasNoPublicadas.set(
+          propias.filter(
+            (v) => v.negocioId === this.negocioId && v.estadoModeracion !== 'APROBADA',
+          ),
+        );
+        this.cargando.set(false);
+      },
+      error: () => {
+        this.propiasNoPublicadas.set([]);
+        this.cargando.set(false);
+      },
+    });
+  }
+
   textoEstrellas(cantidad: number): string {
     return '★'.repeat(cantidad) + '☆'.repeat(5 - cantidad);
+  }
+
+  etiquetaEstado(estado: string | undefined): string {
+    return estado === 'PENDIENTE' ? 'Pendiente de revisión' : 'Rechazada';
+  }
+
+  ayudaEstado(estado: string | undefined): string {
+    return estado === 'PENDIENTE'
+      ? 'Solo vos la ves hasta que el administrador la apruebe.'
+      : 'El administrador no la aprobó. Podés editar el comentario y enviarlo de nuevo.';
   }
 
   // Según el backend (AccessGuard): el autor de la valoración o un ADMIN.
@@ -110,6 +156,7 @@ export class ValoracionNegocioListaComponent implements OnInit {
   crearValoracion(): void {
     this.guardando.set(true);
     this.mensajeError.set(null);
+    this.aviso.set(null);
 
     const comentario = this.comentarioNuevo().trim();
     this.valoracionService
@@ -123,6 +170,9 @@ export class ValoracionNegocioListaComponent implements OnInit {
           this.guardando.set(false);
           this.estrellasNueva.set(5);
           this.comentarioNuevo.set('');
+          if (comentario) {
+            this.aviso.set(AVISO_REVISION);
+          }
           this.cargarValoraciones();
         },
         error: (err) => {
@@ -145,18 +195,24 @@ export class ValoracionNegocioListaComponent implements OnInit {
 
   /**
    * Guarda los cambios (PATCH /valoraciones-negocio/{id}).
+   * Si queda un comentario, el backend la vuelve a poner en revisión.
    */
   guardarEdicion(valoracion: ValoracionNegocio): void {
     this.mensajeError.set(null);
+    this.aviso.set(null);
 
+    const comentario = this.comentarioEdicion().trim();
     this.valoracionService
       .actualizarValoracion(valoracion.id, {
         estrellas: this.estrellasEdicion(),
-        comentario: this.comentarioEdicion().trim(),
+        comentario,
       })
       .subscribe({
         next: () => {
           this.editandoId.set(null);
+          if (comentario) {
+            this.aviso.set(AVISO_REVISION);
+          }
           this.cargarValoraciones();
         },
         error: (err) => {
@@ -174,6 +230,7 @@ export class ValoracionNegocioListaComponent implements OnInit {
       return;
     }
     this.mensajeError.set(null);
+    this.aviso.set(null);
 
     this.valoracionService.eliminarValoracion(valoracion.id).subscribe({
       next: () => this.cargarValoraciones(),
