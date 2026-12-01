@@ -104,7 +104,7 @@ export class ClienteComponent implements OnInit {private productosApi=inject(Pro
   const uid=this.auth.usuario()?.id;if(!uid)return;
   this.listo.set(false);this.cargandoValoraciones.set(true);
   forkJoin({compras:this.api.misCompras(),productos:this.http.get<ValoracionProducto[]>(environment.apiUrl+'/valoraciones'),negocios:this.valoracionesNegocio.obtenerPorCliente(uid),comercios:this.api.buscarNegocios().pipe(catchError(()=>of([]))),propios:this.auth.esRol('NEGOCIO')?this.api.misNegocios():of([]) }).pipe(finalize(()=>this.cargandoValoraciones.set(false))).subscribe({next:r=>{
-   this.compras.set(r.compras);
+   this.compras.set(ordenarPedidos(r.compras));
    const propias=new Set(r.propios.map(n=>n.id));
    const nombresNegocios=new Map([...r.comercios,...r.propios].map(n=>[n.id,n.nombre]));
    const nombresProductos=new Map<number,string>();
@@ -129,6 +129,22 @@ export class ClienteComponent implements OnInit {private productosApi=inject(Pro
  cargarDirecciones(){const id=this.auth.usuario()?.id;if(!id)return;this.api.direcciones(id).subscribe({next:d=>this.direcciones.set(d),error:e=>this.error.set('No se pudieron cargar las direcciones. '+textoDeError(e))});}
  crearDireccion(){const id=this.auth.usuario()?.id;if(!id)return;this.api.crearDireccion({...this.nueva,usuarioId:id}).subscribe({next:()=>{this.mensaje.set('Dirección guardada');this.cargarDirecciones();this.router.navigate(['/cliente/direcciones']);},error:e=>this.error.set('No se pudo guardar la dirección. '+textoDeError(e))});}
  borrarDireccion(id:number){if(!confirm('¿Eliminar esta dirección?'))return;this.api.eliminarDireccion(id).subscribe({next:()=>this.cargarDirecciones(),error:e=>this.error.set('No se pudo borrar la dirección. '+textoDeError(e))});}
- cargarCompras(){if(this.vista==='valoraciones'){this.cargarValoraciones();return;}this.api.misCompras().subscribe({next:r=>{this.compras.set(r);this.actualizarOpciones();if(!this.opcionesValoracion().some(x=>x.id===this.refId))this.refId=0},error:e=>this.error.set('No se pudo cargar el historial. '+textoDeError(e))});}
+ cargarCompras(){if(this.vista==='valoraciones'){this.cargarValoraciones();return;}this.api.misCompras().subscribe({next:r=>{this.compras.set(ordenarPedidos(r));this.actualizarOpciones();if(!this.opcionesValoracion().some(x=>x.id===this.refId))this.refId=0},error:e=>this.error.set('No se pudo cargar el historial. '+textoDeError(e))});}
  valorar(){const uid=this.auth.usuario()?.id;if(!uid||!this.refId||!this.listo()||this.enviando()||!this.opcionesValoracion().some(x=>x.id===this.refId))return;this.enviando.set(true);const op=this.tipo==='producto'?this.api.valorarProducto(this.refId,uid,this.estrellas,this.comentario):this.api.valorarNegocio(this.refId,uid,this.estrellas,this.comentario);op.pipe(finalize(()=>this.enviando.set(false))).subscribe({next:()=>{this.error.set('');this.mensaje.set('Valoración enviada');this.refId=0;this.comentario='';this.pestana.set('historial');this.cargarCompras();},error:e=>{this.mensaje.set('');this.error.set(e.status===409?'Ya valoraste este producto o negocio. Elegí otro.':e.status===401?'Tu sesión venció. Volvé a iniciar sesión.':e.status===403?'No tenés permiso para valorar esto: solo se valoran compras entregadas, y no podés valorar tu propio negocio ni tus propios productos.':'No se pudo valorar. '+textoDeError(e));if(e.status===409)this.cargarCompras();window.scrollTo({top:0,behavior:'smooth'});}});}
+}
+
+function ordenarPedidos<T extends { estado: string; id: number }>(pedidos: T[]): T[] {
+  const prioridad: Record<string, number> = {
+    PENDIENTE: 0,
+    PAGADO: 1,
+    ENVIADO: 2,
+    ENTREGADO: 3,
+    CANCELADO: 4
+  };
+
+  return [...pedidos].sort((a, b) => {
+    const pa = prioridad[a.estado.trim().toUpperCase()] ?? 5;
+    const pb = prioridad[b.estado.trim().toUpperCase()] ?? 5;
+    return pa - pb || b.id - a.id;
+  });
 }
