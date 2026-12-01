@@ -4,11 +4,24 @@ import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {Negocio, NegocioApiService, Venta} from '../../core/services/negocio-api.service';
 import {PrecioArPipe} from '../../shared/precio-ar.pipe';
+import {textoDeError} from '../../core/utils/mensaje-error';
 
 /** Página de pedidos y ventas de los comercios propios, sin datos simulados. */
 @Component({
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, PrecioArPipe],
+  styles: [`
+    .business-order.order-card{display:block;padding:18px;border:1px solid #dce6f2;border-radius:14px;background:#fff;margin:12px 0}
+    .order-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .order-card-head p{margin:5px 0;color:#60718a}.order-card-meta{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0;color:#60718a;font-size:.86rem}
+    .order-editor{display:grid;grid-template-columns:minmax(145px,1fr) minmax(200px,2fr) auto;gap:12px;align-items:end;padding:14px;margin-top:14px;background:#f3f7fc;border:1px solid #dce6f2;border-radius:12px}
+    .order-editor label{display:flex;flex-direction:column;gap:6px;font-size:.87rem;font-weight:600;color:#102b50;min-width:0}
+    .order-editor select,.order-editor input,.catalog-toolbar select{width:100%;min-width:0;box-sizing:border-box;border:1px solid #cbd9eb;border-radius:9px;padding:10px;background:#fff;color:#102b50;font:inherit}
+    .order-editor small{font-weight:400;color:#60718a}.order-editor .btn{min-height:42px;white-space:normal}.order-editor .order-help{font-size:.85rem;color:#60718a;align-self:center}
+    .order-badge{display:inline-flex;padding:5px 10px;border-radius:999px;background:#fff0cc;color:#805200;font-size:.75rem;font-weight:700}.order-badge.paid{background:#e0efff;color:#1759bd}.order-badge.sent{background:#e9e5ff;color:#5340a1}.order-badge.done{background:#d5f5e5;color:#006c44}.order-badge.cancelled{background:#fee4e2;color:#a61b1b}
+    .catalog-toolbar select{width:auto;max-width:100%}.order-final{font-size:.85rem;color:#60718a;margin:12px 0 0}
+    @media(max-width:850px){.order-editor{grid-template-columns:1fr}.order-editor .btn{width:100%}}
+  `],
   template: `
     <div class="workspace-layout">
       <aside class="workspace-sidebar">
@@ -20,6 +33,7 @@ import {PrecioArPipe} from '../../shared/precio-ar.pipe';
           <a routerLink="/negocio"><img class="ui-icon" src="/icons/store.svg" alt="" aria-hidden="true"> Panel del negocio</a>
           <a routerLink="/negocio/ventas" aria-current="page"><img class="ui-icon" src="/icons/package.svg" alt="" aria-hidden="true"> Pedidos y ventas</a>
           <a routerLink="/negocio/productos"><img class="ui-icon" src="/icons/bag.svg" alt="" aria-hidden="true"> Mis productos y stock</a>
+          <a routerLink="/negocio/datos" [queryParams]="{comercio:negocioId()}"><img class="ui-icon" src="/icons/clipboard.svg" alt="" aria-hidden="true"> Datos del comercio</a>
           <a routerLink="/negocios"><img class="ui-icon" src="/icons/store.svg" alt="" aria-hidden="true"> Negocios públicos</a>
         </nav>
       </aside>
@@ -71,33 +85,34 @@ import {PrecioArPipe} from '../../shared/precio-ar.pipe';
             </select>
             <span>{{ventasFiltradas().length}} resultado(s)</span>
           </div>          <div class="orders-stack" *ngIf="!cargandoVentas() && !error()">
-            <article class="business-order" *ngFor="let v of ventasFiltradas()">
-              <div><strong>Pedido #{{v.id}}</strong><p>Estado: {{v.estado}} · Importe: {{v.total | precioAr}}</p></div>
-              <div *ngIf="v.numeroComprobante || v.numeroEnvio" class="muted-text">
-                <p *ngIf="v.numeroComprobante">Comprobante: {{v.numeroComprobante}}</p>
-                <p *ngIf="v.numeroEnvio">Envío: {{v.numeroEnvio}}</p>
+            <article class="business-order order-card" *ngFor="let v of ventasFiltradas()">
+              <div class="order-card-head">
+                <div><strong>Pedido #{{v.id}}</strong><p>Importe: {{v.total | precioAr}}</p></div>
+                <span class="order-badge" [class.paid]="v.estado==='PAGADO'" [class.sent]="v.estado==='ENVIADO'" [class.done]="v.estado==='ENTREGADO'" [class.cancelled]="v.estado==='CANCELADO'">{{v.estado}}</span>
+                <a class="btn btn-soft" [routerLink]="['/ventas',v.id,'detalles']">Ver detalle →</a>
               </div>
-              <div class="order-actions">
-                <a class="btn btn-soft" [routerLink]="['/ventas',v.id,'detalles']" aria-label="Ver detalle del pedido">Ver detalle →</a>
-                <label [attr.for]="'estado-venta-'+v.id">Nuevo estado</label>
-                <select [id]="'estado-venta-'+v.id"
-                  [ngModel]="estadosSeleccionados()[v.id] ?? v.estado"
-                  (ngModelChange)="seleccionarEstado(v.id, $event)"
-                  [disabled]="actualizando()!==0 || opcionesEstado(v.estado).length===1">
-                  <option *ngFor="let opcion of opcionesEstado(v.estado)" [value]="opcion">{{opcion}}</option>
-                </select>
-                <label *ngIf="estadosSeleccionados()[v.id]==='PAGADO'" [attr.for]="'comprobante-'+v.id">Número de comprobante recibido por WhatsApp</label>
-                <input *ngIf="estadosSeleccionados()[v.id]==='PAGADO'" [id]="'comprobante-'+v.id"
-                  [ngModel]="comprobantes()[v.id] ?? ''" maxlength="100"
-                  (ngModelChange)="setComprobante(v.id,$event)" placeholder="Ej.: 123456789" autocomplete="off">
-                <label *ngIf="estadosSeleccionados()[v.id]==='ENVIADO'" [attr.for]="'envio-'+v.id">Número de envío o seguimiento</label>
-                <input *ngIf="estadosSeleccionados()[v.id]==='ENVIADO'" [id]="'envio-'+v.id"
-                  [ngModel]="envios()[v.id] ?? ''" maxlength="100"
-                  (ngModelChange)="setEnvio(v.id,$event)" placeholder="Ej.: ENV-0048" autocomplete="off">
-                <button type="button" class="btn btn-primary"
-                  [disabled]="actualizando()!==0 || !esCambioValido(v)"
-                  (click)="actualizarEstado(v.id, estadosSeleccionados()[v.id] ?? v.estado)">Guardar estado</button>
+              <div *ngIf="v.numeroComprobante || v.numeroEnvio" class="order-card-meta">
+                <span *ngIf="v.numeroComprobante">Comprobante: {{v.numeroComprobante}}</span>
+                <span *ngIf="v.numeroEnvio">Envío: {{v.numeroEnvio}}</span>
               </div>
+              <div class="order-editor" *ngIf="opcionesEstado(v.estado).length>1; else pedidoFinal">
+                <label [attr.for]="'estado-venta-'+v.id">Cambiar estado
+                  <select [id]="'estado-venta-'+v.id" [ngModel]="estadosSeleccionados()[v.id] ?? v.estado" (ngModelChange)="seleccionarEstado(v.id,$event)" [disabled]="actualizando()!==0">
+                    <option *ngFor="let opcion of opcionesEstado(v.estado)" [value]="opcion">{{opcion===v.estado?'Elegir acción…':etiquetaEstado(opcion)}}</option>
+                  </select>
+                </label>
+                <label *ngIf="estadosSeleccionados()[v.id]==='PAGADO'">Número de comprobante
+                  <input [ngModel]="comprobantes()[v.id] ?? ''" maxlength="100" (ngModelChange)="setComprobante(v.id,$event)" placeholder="Ej.: 123456789" autocomplete="off" [disabled]="actualizando()!==0">
+                  <small>Registralo solo tras verificar el pago.</small>
+                </label>
+                <label *ngIf="estadosSeleccionados()[v.id]==='ENVIADO'">Número de seguimiento
+                  <input [ngModel]="envios()[v.id] ?? ''" maxlength="100" (ngModelChange)="setEnvio(v.id,$event)" placeholder="Ej.: ENV-0048" autocomplete="off" [disabled]="actualizando()!==0">
+                  <small>Ingresá la referencia del envío.</small>
+                </label>
+                <span class="order-help" *ngIf="estadosSeleccionados()[v.id]!=='PAGADO' && estadosSeleccionados()[v.id]!=='ENVIADO'">{{estadosSeleccionados()[v.id]==='CANCELADO'?'Se pedirá confirmación antes de cancelar.':estadosSeleccionados()[v.id]==='ENTREGADO'?'Confirmá que el cliente recibió el pedido.':'Seleccioná la próxima acción del pedido.'}}</span>
+                <button type="button" class="btn btn-primary" [disabled]="actualizando()!==0 || !esCambioValido(v)" (click)="actualizarEstado(v.id, estadosSeleccionados()[v.id] ?? v.estado)">{{actualizando()===v.id?'Guardando…':etiquetaEstado(estadosSeleccionados()[v.id] ?? v.estado, true, v.estado)}}</button>
+              </div>
+              <ng-template #pedidoFinal><p class="order-final">{{v.estado==='ENTREGADO'?'Pedido finalizado.':'Sin cambios de estado disponibles.'}}</p></ng-template>
             </article>
             <div class="empty-soft" *ngIf="ventas().length===0">
               Este negocio todavía no tiene ventas. Cuando alguien compre sus productos, los pedidos aparecerán acá.
@@ -166,6 +181,11 @@ export class VentasNegocioComponent implements OnInit {
     }
   }
 
+  etiquetaEstado(estado:string, boton=false, actual=''):string {
+    if(boton && estado===actual)return 'Guardar estado';
+    switch(estado){case 'PAGADO':return 'Confirmar pago';case 'ENVIADO':return 'Registrar envío';case 'ENTREGADO':return 'Confirmar entrega';case 'CANCELADO':return 'Cancelar pedido';default:return estado;}
+  }
+
   seleccionarEstado(id: number, estado: string): void {
     this.estadosSeleccionados.update(actuales => ({...actuales, [id]: estado}));
   }
@@ -193,7 +213,7 @@ export class VentasNegocioComponent implements OnInit {
         this.negociosCargados = false;
         this.cargandoNegocios.set(false);
         this.ventas.set([]);
-        this.error.set('No se pudieron consultar tus negocios (HTTP ' + e.status + ').');
+        this.error.set('No se pudieron consultar tus negocios. ' + textoDeError(e));
       }
     });
   }
@@ -226,7 +246,7 @@ export class VentasNegocioComponent implements OnInit {
     this.api.ventasNegocio(id).subscribe({
       next: ventas => {
         if (this.negocioId() !== id) return;
-        this.ventas.set(ventas);
+        this.ventas.set(ordenarPedidos(ventas));
         this.estadosSeleccionados.set({});
         this.cargandoVentas.set(false);
       },
@@ -234,7 +254,7 @@ export class VentasNegocioComponent implements OnInit {
         if (this.negocioId() !== id) return;
         this.ventas.set([]);
         this.cargandoVentas.set(false);
-        this.error.set('No se pudieron consultar los pedidos (HTTP ' + e.status + ').');
+        this.error.set('No se pudieron consultar los pedidos. ' + textoDeError(e));
       }
     });
   }
@@ -262,8 +282,25 @@ export class VentasNegocioComponent implements OnInit {
       },
       error: e => {
         this.actualizando.set(0);
-        this.error.set(e?.error?.error || 'No se pudo actualizar el estado (HTTP ' + e.status + ').');
+        this.error.set(e?.error?.error || 'No se pudo actualizar el estado. ' + textoDeError(e));
       }
     });
   }
+}
+
+
+function ordenarPedidos<T extends { estado: string; id: number }>(pedidos: T[]): T[] {
+  const prioridad: Record<string, number> = {
+    PENDIENTE: 0,
+    PAGADO: 1,
+    ENVIADO: 2,
+    ENTREGADO: 3,
+    CANCELADO: 4
+  };
+
+  return [...pedidos].sort((a, b) => {
+    const pa = prioridad[a.estado.trim().toUpperCase()] ?? 5;
+    const pb = prioridad[b.estado.trim().toUpperCase()] ?? 5;
+    return pa - pb || b.id - a.id;
+  });
 }

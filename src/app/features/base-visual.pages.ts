@@ -5,12 +5,15 @@ import { Router, RouterLink } from '@angular/router';
 import { ProductoService } from '../core/services/producto.service';
 import { Producto } from '../core/models/producto.model';
 import { NegocioApiService, Negocio } from '../core/services/negocio-api.service';
-import { PrecioArPipe } from '../shared/precio-ar.pipe';
+import { ProductoTarjetaComponent } from '../shared/producto-tarjeta.component';
+import { PromedioValoracionProducto } from '../core/models/valoracion-producto.model';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
 /** Portada pública: se puede explorar y armar el carrito sin iniciar sesión. */
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, PrecioArPipe],
+  imports: [CommonModule, FormsModule, RouterLink, ProductoTarjetaComponent],
   template: `
     <section class="public-hero" aria-labelledby="titulo-inicio">
       <div class="public-hero-copy">
@@ -57,19 +60,13 @@ import { PrecioArPipe } from '../shared/precio-ar.pipe';
       <p *ngIf="errorProductos()" class="error-banner" role="alert">{{ errorProductos() }}</p>
       <p *ngIf="cargandoProductos()" role="status">Cargando productos...</p>
       <div class="public-product-grid" *ngIf="!cargandoProductos()">
-        <article class="public-product-card" *ngFor="let p of destacados()">
-          <h3>{{ p.nombre }}</h3>
-          <p class="public-product-seller">{{ p.nombreNegocio || 'Negocio local' }}</p>
-          <strong class="public-price">{{ p.precio | precioAr }}</strong>
-          <button
-            class="btn btn-primary public-add"
-            type="button"
-            [disabled]="p.stock <= 0"
-            (click)="agregar(p)"
-          >
-            {{ p.stock <= 0 ? 'Sin stock' : 'Agregar al carrito' }}
-          </button>
-        </article>
+        <app-producto-tarjeta
+          *ngFor="let p of destacados()"
+          [producto]="p"
+          [promedio]="p.id ? promedios()[p.id] || null : null"
+          [agregado]="agregado() === p.id"
+          (agregarProducto)="agregar($event)"
+        />
       </div>
       <p
         *ngIf="!cargandoProductos() && !destacados().length && !errorProductos()"
@@ -93,16 +90,18 @@ import { PrecioArPipe } from '../shared/precio-ar.pipe';
       <p *ngIf="errorNegocios()" class="error-banner" role="alert">{{ errorNegocios() }}</p>
       <p *ngIf="cargandoNegocios()" role="status">Cargando negocios...</p>
       <div class="public-store-grid" *ngIf="!cargandoNegocios()">
-        <article
-          class="public-store-link public-store-card"
-          *ngFor="let n of negocios().slice(0, 3)"
-        >
+        <article class="public-store-link public-store-card" *ngFor="let n of negocios().slice(0, 3)">
+          <img class="public-store-image"
+            [src]="n.imagenUrl || '/branding/logo-negocio.png'"
+            [alt]="'Imagen de ' + n.nombre"
+            (error)="imagenFallida($event)" />
           <div class="store-card-content">
-            <strong>{{ n.nombre }}</strong
-            ><small>{{ n.descripcion || 'Comercio local' }}</small>
+            <a class="store-name-link" [routerLink]="['/negocios', n.id]"><strong>{{ n.nombre }}</strong></a>
+            <small>{{ n.descripcion || 'Comercio local' }}</small>
             <div class="store-card-actions">
-              <a [routerLink]="['/negocios', n.id]">Ver productos →</a
-              ><a [routerLink]="['/negocios', n.id, 'valoraciones']">Opiniones →</a>
+              <a [routerLink]="['/negocios', n.id]">Ver perfil â†’</a>
+              <a [routerLink]="['/negocios', n.id, 'productos']">Ver productos â†’</a>
+              <a [routerLink]="['/negocios', n.id, 'valoraciones']">Leer valoraciones â†’</a>
             </div>
           </div>
         </article>
@@ -126,6 +125,8 @@ export class InicioVisualComponent implements OnInit {
   errorProductos = signal('');
   errorNegocios = signal('');
   aviso = signal('');
+  agregado = signal(0);
+  promedios = signal<Record<number, PromedioValoracionProducto>>({});
 
   destacados(): Producto[] {
     return this.productos()
@@ -142,13 +143,46 @@ export class InicioVisualComponent implements OnInit {
   }
   agregar(producto: Producto): void {
     this.carrito.agregar(producto);
+    this.agregado.set(producto.id || 0);
     this.aviso.set(`${producto.nombre} agregado al carrito.`);
+  }
+
+  imagenFallida(event: Event): void {
+    const imagen = event.target as HTMLImageElement;
+    if (!imagen.src.endsWith('/branding/logo-negocio.png')) {
+      imagen.src = '/branding/logo-negocio.png';
+    }
+  }
+  private cargarPromedios(productos: Producto[]): void {
+    const conId = productos.filter(
+      (producto): producto is Producto & { id: number } =>
+        Number.isSafeInteger(producto.id) && (producto.id ?? 0) > 0,
+    );
+    if (!conId.length) {
+      this.promedios.set({});
+      return;
+    }
+
+    forkJoin(
+      conId.map((producto) =>
+        this.carrito.promedioValoracionProducto(producto.id).pipe(
+          catchError(() =>
+            of({ productoId: producto.id, puntuacionPromedio: 0, totalValoraciones: 0 }),
+          ),
+        ),
+      ),
+    ).subscribe((resumenes) => {
+      const porProducto: Record<number, PromedioValoracionProducto> = {};
+      for (const resumen of resumenes) porProducto[resumen.productoId] = resumen;
+      this.promedios.set(porProducto);
+    });
   }
   ngOnInit(): void {
     this.productosApi.obtenerProductos().subscribe({
       next: (xs) => {
         this.productos.set(xs);
         this.cargandoProductos.set(false);
+        this.cargarPromedios(xs.filter((producto) => producto.stock > 0).slice(0, 4));
       },
       error: () => {
         this.errorProductos.set('No se pudo cargar el catálogo.');

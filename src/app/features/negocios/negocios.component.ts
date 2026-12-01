@@ -3,6 +3,7 @@ import {Component, OnInit, inject, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {NegocioApiService, Negocio} from '../../core/services/negocio-api.service';
+import {textoDeError} from '../../core/utils/mensaje-error';
 
 @Component({
   standalone: true,
@@ -23,8 +24,8 @@ import {NegocioApiService, Negocio} from '../../core/services/negocio-api.servic
     <section class="public-store-grid public-store-grid-all" aria-label="Listado de negocios" *ngIf="!cargando() && !error()">
       <article class="public-store-link public-store-card" *ngFor="let n of negocios()">
         <img class="public-store-image" [src]="n.imagenUrl || '/branding/logo-negocio.png'" [alt]="'Imagen de ' + n.nombre" (error)="imagenFallida($event)">
-        <div class="store-card-content"><strong>{{n.nombre}}</strong><small>{{n.descripcion || 'Comercio local'}}</small>
-          <div class="store-card-actions"><a [routerLink]="['/negocios', n.id]">Ver productos →</a><a [routerLink]="['/negocios', n.id, 'valoraciones']">Leer valoraciones →</a></div>
+        <div class="store-card-content"><a class="store-name-link" [routerLink]="['/negocios', n.id]"><strong>{{n.nombre}}</strong></a><small>{{n.descripcion || 'Comercio local'}}</small>
+          <div class="store-card-actions"><a [routerLink]="['/negocios', n.id]">Ver perfil →</a><a [routerLink]="['/negocios', n.id, 'productos']">Ver productos →</a><a [routerLink]="['/negocios', n.id, 'valoraciones']">Leer valoraciones →</a></div>
         </div>
       </article>
     </section>
@@ -52,7 +53,7 @@ export class NegociosComponent implements OnInit {
     this.error.set('');
     this.api.buscarNegocios(this.busqueda.trim()).subscribe({
       next: xs => {this.negocios.set(xs); this.cargando.set(false);},
-      error: e => {this.negocios.set([]); this.error.set('No se pudieron consultar los negocios (HTTP ' + e.status + ').'); this.cargando.set(false);}
+      error: e => {this.negocios.set([]); this.error.set('No se pudieron consultar los negocios. ' + textoDeError(e)); this.cargando.set(false);}
     });
   }
 }

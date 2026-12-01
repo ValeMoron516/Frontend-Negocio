@@ -24,6 +24,7 @@ import { textoDeError } from '../../core/utils/mensaje-error';
         ><a routerLink="/admin/usuarios"
           ><img class="ui-icon" src="/icons/shield.svg" alt="" aria-hidden="true" /> Usuarios</a
         >
+        <a routerLink="/admin/comercios"><img class="ui-icon" src="/icons/store.svg" alt="" aria-hidden="true" /> Comercios</a>
       </nav>
       <div class="sidebar-tip">
         Las solicitudes y sus estados provienen del servidor. Solo podés aprobar o rechazar con
@@ -151,6 +152,7 @@ import { textoDeError } from '../../core/utils/mensaje-error';
         </div>
         <div *ngIf="!solicitudes().length" class="empty-soft">No hay solicitudes para mostrar.</div>
       </section>
+
     </div>
   </div>`,
 })
