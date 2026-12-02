@@ -1,0 +1,119 @@
+<a routerLink="/productos" class="product-detail-back">← Volver al catálogo</a>
+
+<p *ngIf="cargando()" class="product-detail-state" role="status">Cargando producto...</p>
+<section *ngIf="error()" class="product-detail-error" role="alert">
+  <h1>No encontramos el producto</h1>
+  <p>{{ error() }}</p>
+  <a routerLink="/productos" class="btn btn-primary">Volver al catálogo</a>
+</section>
+
+<ng-container *ngIf="!cargando() && producto() as p">
+  <section class="product-detail-layout">
+    <div class="product-detail-gallery">
+      <div class="product-detail-image-panel">
+        <img
+          class="product-detail-image"
+          [src]="imagenActual()"
+          [alt]="'Fotografía ' + (indiceImagenActual() + 1) + ' de ' + p.nombre"
+          fetchpriority="high"
+          (error)="imagenFallida($event)"
+        />
+
+        <button
+          *ngIf="imagenes().length > 1"
+          type="button"
+          class="product-detail-image-nav product-detail-image-prev"
+          aria-label="Ver imagen anterior"
+          (click)="imagenAnterior()"
+        >
+          ‹
+        </button>
+        <button
+          *ngIf="imagenes().length > 1"
+          type="button"
+          class="product-detail-image-nav product-detail-image-next"
+          aria-label="Ver imagen siguiente"
+          (click)="imagenSiguiente()"
+        >
+          ›
+        </button>
+        <span *ngIf="imagenes().length > 1" class="product-detail-image-counter">
+          {{ indiceImagenActual() + 1 }} / {{ imagenes().length }}
+        </span>
+      </div>
+
+      <div *ngIf="imagenes().length > 1" class="product-detail-thumbnails" aria-label="Todas las imágenes del producto">
+        <button
+          *ngFor="let imagen of imagenes(); let i = index"
+          type="button"
+          class="product-detail-thumbnail"
+          [class.active]="indiceImagenActual() === i"
+          [attr.aria-label]="'Ver imagen ' + (i + 1)"
+          [attr.aria-pressed]="indiceImagenActual() === i"
+          (click)="seleccionarImagen(i)"
+        >
+          <img [src]="imagen" [alt]="'Miniatura ' + (i + 1) + ' de ' + p.nombre" loading="lazy" (error)="imagenFallida($event)" />
+        </button>
+      </div>
+    </div>
+
+    <div class="product-detail-information">
+      <a *ngIf="p.negocioId" [routerLink]="['/negocios', p.negocioId]" class="product-detail-seller">
+        {{ p.nombreNegocio || 'Ver negocio' }} →
+      </a>
+      <span *ngIf="p.nombreCategoria" class="product-detail-category">{{ p.nombreCategoria }}</span>
+      <h1>{{ p.nombre }}</h1>
+      <div class="product-detail-rating" aria-label="Puntaje promedio del producto">
+        <ng-container *ngIf="promedio() as resumen; else sinPromedio">
+          <ng-container *ngIf="resumen.totalValoraciones > 0; else sinValoraciones">
+            <strong><span aria-hidden="true">★</span> {{ resumen.puntuacionPromedio | number: '1.1-2' }}/5</strong>
+            <span>{{ resumen.totalValoraciones }} {{ resumen.totalValoraciones === 1 ? 'valoración' : 'valoraciones' }}</span>
+          </ng-container>
+          <ng-template #sinValoraciones><span class="product-detail-no-rating">Todavía no tiene valoraciones.</span></ng-template>
+        </ng-container>
+        <ng-template #sinPromedio><span class="product-detail-no-rating">Puntaje no disponible.</span></ng-template>
+      </div>
+
+      <p class="product-detail-description">{{ p.descripcion || 'Este producto todavía no tiene una descripción.' }}</p>
+      <strong class="product-detail-price">{{ p.precio | precioAr }}</strong>
+      <p class="product-detail-stock" [class.product-detail-out-of-stock]="p.stock <= 0">
+        {{ p.stock > 0 ? (p.stock + (p.stock === 1 ? ' unidad disponible' : ' unidades disponibles')) : 'Sin stock disponible' }}
+      </p>
+
+      <button type="button" class="btn btn-primary product-detail-add" [disabled]="p.stock <= 0" (click)="agregarAlCarrito()">
+        {{ p.stock <= 0 ? 'Sin stock' : agregado() ? '✓ Agregado al carrito' : 'Agregar al carrito' }}
+      </button>
+      <a *ngIf="agregado()" routerLink="/carrito" class="product-detail-cart-link">Ver carrito →</a>
+    </div>
+  </section>
+
+  <section class="product-detail-reviews" aria-labelledby="product-reviews-title">
+    <div class="product-detail-reviews-heading">
+      <div>
+        <span class="kicker">OPINIONES DE CLIENTES</span>
+        <h2 id="product-reviews-title">Valoraciones</h2>
+      </div>
+      <strong *ngIf="promedio() && (promedio()?.totalValoraciones || 0) > 0" class="product-detail-reviews-average">
+        ★ {{ promedio()?.puntuacionPromedio | number: '1.1-2' }}/5
+      </strong>
+    </div>
+
+    <p *ngIf="cargandoValoraciones()" class="product-detail-state" role="status">Cargando valoraciones...</p>
+    <p *ngIf="errorValoraciones()" class="empty-soft">{{ errorValoraciones() }}</p>
+    <p *ngIf="!cargandoValoraciones() && !errorValoraciones() && !valoraciones().length" class="empty-soft">
+      Este producto todavía no recibió valoraciones. ¡Puede ser el primero en opinar cuando realices una compra!
+    </p>
+
+    <div *ngIf="!cargandoValoraciones() && valoraciones().length" class="product-detail-review-list">
+      <article class="product-detail-review" *ngFor="let valoracion of valoraciones()">
+        <div class="product-detail-review-meta">
+          <strong class="product-detail-review-stars" [attr.aria-label]="valoracion.estrellas + ' de 5 estrellas'">
+            <span aria-hidden="true">★</span> {{ valoracion.estrellas }}/5
+          </strong>
+          <time *ngIf="valoracion.fecha" [attr.datetime]="valoracion.fecha">{{ valoracion.fecha | date: 'dd/MM/yyyy' }}</time>
+        </div>
+        <p>{{ valoracion.comentario || 'El cliente no dejó un comentario escrito.' }}</p>
+      </article>
+    </div>
+  </section>
+</ng-container>

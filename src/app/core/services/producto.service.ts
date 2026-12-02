@@ -21,6 +21,11 @@ export class ProductoService {
   actualizarProducto(id: number, p: Producto) {
     return this.http.put<Producto>(this.url + '/' + id, p);
   }
+  subirImagenes(id: number, imagenes: File[]) {
+    const datos = new FormData();
+    imagenes.forEach((imagen) => datos.append('imagenes', imagen, imagen.name));
+    return this.http.post<string[]>(`${this.url}/${id}/imagenes`, datos);
+  }
   eliminarProducto(id: number) {
     return this.http.delete<void>(this.url + '/' + id);
   }
