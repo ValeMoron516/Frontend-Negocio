@@ -3,6 +3,7 @@ import {Component, OnInit, inject, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {Negocio, NegocioApiService, Venta} from '../../core/services/negocio-api.service';
+import {AuthService} from '../../core/services/auth.service';
 import {PrecioArPipe} from '../../shared/precio-ar.pipe';
 import {textoDeError} from '../../core/utils/mensaje-error';
 
@@ -23,29 +24,25 @@ import {textoDeError} from '../../core/utils/mensaje-error';
     @media(max-width:850px){.order-editor{grid-template-columns:1fr}.order-editor .btn{width:100%}}
   `],
   template: `
-    <div class="workspace-layout">
-      <aside class="workspace-sidebar">
-        <div class="workspace-user">
-          <div class="user-avatar"><img class="ui-icon" src="/icons/store.svg" alt="" aria-hidden="true"></div>
-          <span><strong>Mis comercios</strong><small>Gestión del negocio</small></span>
-        </div>
+    <div class="account-layout">
+      <aside class="account-sidebar">
+        <div class="account-identity"><div class="account-avatar">{{(auth.usuario()?.nombre||'N').charAt(0).toUpperCase()}}</div><strong>{{auth.usuario()?.nombre||'Mi negocio'}}</strong><small>Gestión comercial</small></div>
         <nav aria-label="Panel del negocio">
-          <a routerLink="/negocio"><img class="ui-icon" src="/icons/store.svg" alt="" aria-hidden="true"> Panel del negocio</a>
-          <a routerLink="/negocio/ventas" aria-current="page"><img class="ui-icon" src="/icons/package.svg" alt="" aria-hidden="true"> Pedidos y ventas</a>
-          <a routerLink="/negocio/productos"><img class="ui-icon" src="/icons/bag.svg" alt="" aria-hidden="true"> Mis productos y stock</a>
-          <a routerLink="/negocio/datos" [queryParams]="{comercio:negocioId()}"><img class="ui-icon" src="/icons/clipboard.svg" alt="" aria-hidden="true"> Datos del comercio</a>
-          <a routerLink="/negocios"><img class="ui-icon" src="/icons/store.svg" alt="" aria-hidden="true"> Negocios públicos</a>
+          <a [routerLink]="['/negocio']" [queryParams]="{comercio:negocioId()||null}"><img class="ui-icon" src="/icons/home.svg" alt=""> Panel</a>
+          <a [routerLink]="['/negocio/productos']" [queryParams]="{comercio:negocioId()||null}"><img class="ui-icon" src="/icons/bag.svg" alt=""> Productos y stock</a>
+          <a routerLink="/negocio/ventas" [queryParams]="{comercio:negocioId()||null}" class="selected" aria-current="page"><img class="ui-icon" src="/icons/package.svg" alt=""> Pedidos y ventas</a>
+          <a routerLink="/negocios"><img class="ui-icon" src="/icons/store.svg" alt=""> Negocios públicos</a>
         </nav>
+        <div class="account-sidebar-note" *ngIf="negocioId()"><strong>{{nombreNegocio()}}</strong><small>Comercio asociado a tu cuenta</small></div>
       </aside>
-      <main class="workspace-content">
-        <header class="workspace-page-heading">
-          <div><span class="kicker">TU ESPACIO COMERCIAL</span><h1>Pedidos y ventas</h1>
+      <main class="account-main">
+        <header class="business-hero"><span class="kicker inverse">PANEL DE MI NEGOCIO</span>
+          <div><h1>Pedidos y ventas</h1>
             <p>Consultá las ventas reales de tus comercios y actualizá sus estados.</p></div>
-          <a routerLink="/negocio" class="btn btn-soft">← Panel del negocio</a>
         </header>
 
-        <section class="dashboard-section">
-          <div class="section-heading tight"><div><h2>Seleccioná un comercio</h2>
+        <section class="account-panel">
+          <div class="account-section-head"><div><h2>Seleccioná un comercio</h2>
             <p>Las ventas se muestran únicamente para negocios asociados a tu cuenta.</p></div>
             <button type="button" class="btn btn-soft" (click)="actualizar()" [disabled]="cargandoNegocios()">Actualizar</button>
           </div>
@@ -65,8 +62,8 @@ import {textoDeError} from '../../core/utils/mensaje-error';
         <p class="error-banner" role="alert" *ngIf="error()">{{error()}}</p>
         <p class="success-banner" role="status" *ngIf="mensaje()">{{mensaje()}}</p>
 
-        <section class="dashboard-section" *ngIf="negocioId()">
-          <div class="section-heading tight"><div><h2>Pedidos de {{nombreNegocio()}}</h2>
+        <section class="account-panel" *ngIf="negocioId()">
+          <div class="account-section-head"><div><h2>Pedidos de {{nombreNegocio()}}</h2>
             <p *ngIf="!cargandoVentas()">{{ventas().length}} pedido(s) · Total consultado: {{total() | precioAr}}</p></div>
             <button type="button" class="btn btn-soft" (click)="cargarVentas(negocioId())" [disabled]="cargandoVentas()">Actualizar pedidos</button>
           </div>
@@ -119,7 +116,7 @@ import {textoDeError} from '../../core/utils/mensaje-error';
             </div>
           </div>
         </section>
-        <section class="dashboard-section" *ngIf="!negocioId() && !cargandoNegocios() && negocios().length">
+        <section class="account-panel" *ngIf="!negocioId() && !cargandoNegocios() && negocios().length">
           <p class="empty-soft">Elegí un negocio arriba para consultar sus pedidos.</p>
         </section>
       </main>
@@ -128,6 +125,7 @@ import {textoDeError} from '../../core/utils/mensaje-error';
 })
 export class VentasNegocioComponent implements OnInit {
   private readonly api = inject(NegocioApiService);
+  auth = inject(AuthService);
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
   negocios = signal<Negocio[]>([]);
@@ -145,12 +143,18 @@ export class VentasNegocioComponent implements OnInit {
   error = signal('');
   mensaje = signal('');
   private rutaId = 0;
+  private queryNegocioId = 0;
   private negociosCargados = false;
 
   ngOnInit(): void {
     this.ruta.paramMap.subscribe(parametros => {
       const id = Number(parametros.get('id') ?? 0);
       this.rutaId = Number.isSafeInteger(id) && id > 0 ? id : 0;
+      if (this.negociosCargados) this.resolverSeleccion();
+    });
+    this.ruta.queryParamMap.subscribe(parametros => {
+      const id = Number(parametros.get('comercio') ?? 0);
+      this.queryNegocioId = Number.isSafeInteger(id) && id > 0 ? id : 0;
       if (this.negociosCargados) this.resolverSeleccion();
     });
     this.cargarNegocios();
@@ -220,8 +224,9 @@ export class VentasNegocioComponent implements OnInit {
 
   private resolverSeleccion(): void {
     const negocios = this.negocios();
-    const seleccionado = this.rutaId
-      ? negocios.find(n => n.id === this.rutaId)?.id ?? 0
+    const idSolicitado = this.rutaId || this.queryNegocioId;
+    const seleccionado = idSolicitado
+      ? negocios.find(n => n.id === idSolicitado)?.id ?? 0
       : negocios.length === 1 ? negocios[0].id : 0;
     this.negocioId.set(seleccionado);
     this.ventas.set([]);

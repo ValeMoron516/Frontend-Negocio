@@ -42,7 +42,6 @@ export const routes:Routes=[
  {path:'carrito',component:CarritoComponent},
  {path:'cliente/pagos',component:PagoTransferenciaComponent,canActivate:[authGuard]},
  {path:'negocio',component:PanelNegocioComponent,canActivate:[authGuard,negocioGuard]},
- {path:'negocio/datos',component:PanelNegocioComponent,canActivate:[authGuard,negocioGuard],data:{vista:'datos'}},
  {path:'negocio/ventas',component:VentasNegocioComponent,canActivate:[authGuard,negocioGuard]},
  {path:'negocio/ventas/:id',component:VentasNegocioComponent,canActivate:[authGuard,negocioGuard]},
  {path:'negocio/productos',component:MisProductosComponent,canActivate:[authGuard,negocioGuard]},
