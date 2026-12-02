@@ -38,7 +38,7 @@ import {textoDeError} from '../../core/utils/mensaje-error';
           <a routerLink="/negocio"><img class="ui-icon" src="/icons/store.svg" alt="" aria-hidden="true"> Panel del negocio</a>
           <a routerLink="/negocio/ventas" aria-current="page"><img class="ui-icon" src="/icons/package.svg" alt="" aria-hidden="true"> Pedidos y ventas</a>
           <a routerLink="/negocio/productos"><img class="ui-icon" src="/icons/bag.svg" alt="" aria-hidden="true"> Mis productos y stock</a>
-          <a routerLink="/negocio/datos" [queryParams]="{comercio:negocioId()}"><img class="ui-icon" src="/icons/clipboard.svg" alt="" aria-hidden="true"> Datos del comercio</a>
+          
           <a routerLink="/negocios"><img class="ui-icon" src="/icons/store.svg" alt="" aria-hidden="true"> Negocios públicos</a>
         </nav>
       </aside>
