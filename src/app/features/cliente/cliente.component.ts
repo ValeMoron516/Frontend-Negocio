@@ -11,7 +11,7 @@ import {ValoracionProducto} from '../../core/models/valoracion-producto.model';
 import {PrecioArPipe} from '../../shared/precio-ar.pipe';
 import {Component,inject,signal,computed,OnInit} from '@angular/core';import {CommonModule} from '@angular/common';import {FormsModule} from '@angular/forms';import {ActivatedRoute, Router, RouterLink, RouterLinkActive} from '@angular/router';import {ProductoService} from '../../core/services/producto.service';import {Producto} from '../../core/models/producto.model';import {AuthService} from '../../core/services/auth.service';import {NegocioApiService,Direccion,Venta} from '../../core/services/negocio-api.service';import {visualProducto} from '../../shared/producto-visual';import {textoDeError} from '../../core/utils/mensaje-error';
 type PendienteValoracion = {tipo:'producto'|'negocio';id:number;nombre:string;compraId:number};
-type HistorialValoracion = {tipo:'producto'|'negocio';id:number;nombre:string;estrellas:number;comentario:string|null;fecha:string|null};
+type HistorialValoracion = {tipo:'producto'|'negocio';id:number;nombre:string;estrellas:number;comentario:string|null;fecha:string|null;estadoModeracion?:string};
 
 @Component({standalone:true,imports:[CommonModule,FormsModule,RouterLink,RouterLinkActive,PrecioArPipe,EstadoPedidoComponent,CancelarPedidoComponent],styles:[`.status-pill.cancelado{background:#fee2e2!important;color:#b91c1c!important}.review-tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}.review-row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:15px 0;border-bottom:1px solid #dce6f2;flex-wrap:wrap}.review-row small{display:block;color:#60718a;margin-top:4px}.review-stars{color:#a65e00;font-weight:700}.review-form{margin-top:20px}.review-label{font-size:.8rem;color:#60718a}.review-row:last-child{border-bottom:0}`],template:`
 <div class="account-layout">
@@ -61,7 +61,7 @@ type HistorialValoracion = {tipo:'producto'|'negocio';id:number;nombre:string;es
       <header class="account-heading"><span class="kicker">MI CUENTA</span><h1>Valoraciones</h1><p>Calificá productos y negocios de tus compras entregadas.</p></header>
       <section class="account-panel">
         <div class="account-section-head"><div><h2>Mis valoraciones</h2><p>Una opinión por producto o comercio.</p></div><button class="btn btn-soft" type="button" (click)="cargarCompras()" [disabled]="cargandoValoraciones()||enviando()">Actualizar</button></div>
-        <div class="review-tabs"><button type="button" class="btn" [ngClass]="pestana()==='pendientes'?'btn-primary':'btn-soft'" [attr.aria-pressed]="pestana()==='pendientes'" (click)="pestana.set('pendientes')">Pendientes ({{cargandoValoraciones() ? "..." : totalPendientes()}})</button><button type="button" class="btn" [ngClass]="pestana()==='historial'?'btn-primary':'btn-soft'" [attr.aria-pressed]="pestana()==='historial'" (click)="pestana.set('historial')">Publicadas ({{cargandoValoraciones() ? "..." : totalPublicadas()}})</button></div>
+        <div class="review-tabs"><button type="button" class="btn" [ngClass]="pestana()==='pendientes'?'btn-primary':'btn-soft'" [attr.aria-pressed]="pestana()==='pendientes'" (click)="pestana.set('pendientes')">Por valorar ({{cargandoValoraciones() ? "..." : totalPendientes()}})</button><button type="button" class="btn" [ngClass]="pestana()==='historial'?'btn-primary':'btn-soft'" [attr.aria-pressed]="pestana()==='historial'" (click)="pestana.set('historial')">Historial ({{cargandoValoraciones() ? "..." : totalPublicadas()}})</button></div>
         <p *ngIf="cargandoValoraciones()" role="status">Cargando compras y valoraciones...</p>
         <p *ngIf="!cargandoValoraciones()&&!listo()" role="alert">No se pudo verificar tu historial. Actualizá antes de valorar.</p>
         <ng-container *ngIf="listo()&&!cargandoValoraciones()">
@@ -79,8 +79,8 @@ type HistorialValoracion = {tipo:'producto'|'negocio';id:number;nombre:string;es
             </div>
           </ng-container>
           <ng-container *ngIf="pestana()==='historial'">
-            <p class="empty-soft" *ngIf="!historial().length">Todavía no publicaste valoraciones.</p>
-            <article class="review-row" *ngFor="let item of historial()"><div><span class="review-label">{{item.tipo==='producto'?'Producto':'Comercio'}}</span><strong style="display:block">{{item.nombre}}</strong><span class="review-stars">★ {{item.estrellas}}/5</span><small>{{item.fecha | date:'dd/MM/yyyy'}}</small><p *ngIf="item.comentario">{{item.comentario}}</p></div><span class="status-pill delivered">Publicada</span></article>
+            <p class="empty-soft" *ngIf="!historial().length">Todavía no enviaste valoraciones.</p>
+            <article class="review-row" *ngFor="let item of historial()"><div><span class="review-label">{{item.tipo==='producto'?'Producto':'Comercio'}}</span><strong style="display:block">{{item.nombre}}</strong><span class="review-stars">★ {{item.estrellas}}/5</span><small>{{item.fecha | date:'dd/MM/yyyy'}}</small><p *ngIf="item.comentario">{{item.comentario}}</p></div><span class="status-pill" [style.background]="item.estadoModeracion==='PENDIENTE'?'#fef3c7':item.estadoModeracion==='RECHAZADA'?'#fee2e2':item.estadoModeracion==='APROBADA'?'#dcfce7':'#e2e8f0'" [style.color]="item.estadoModeracion==='PENDIENTE'?'#92400e':item.estadoModeracion==='RECHAZADA'?'#b91c1c':item.estadoModeracion==='APROBADA'?'#166534':'#475569'">{{item.estadoModeracion==='PENDIENTE'?'Pendiente de moderación':item.estadoModeracion==='RECHAZADA'?'Rechazada':item.estadoModeracion==='APROBADA'?'Aprobada':'Sin confirmar'}}</span></article>
           </ng-container>
         </ng-container>
       </section>
@@ -108,13 +108,13 @@ export class ClienteComponent implements OnInit {private productosApi=inject(Pro
  private cargarValoraciones(){
   const uid=this.auth.usuario()?.id;if(!uid)return;
   this.listo.set(false);this.cargandoValoraciones.set(true);
-  forkJoin({compras:this.api.misCompras(),productos:this.http.get<ValoracionProducto[]>(environment.apiUrl+'/valoraciones'),negocios:this.valoracionesNegocio.obtenerPorCliente(uid),comercios:this.api.buscarNegocios().pipe(catchError(()=>of([]))),propios:this.auth.esRol('NEGOCIO')?this.api.misNegocios():of([]) }).pipe(finalize(()=>this.cargandoValoraciones.set(false))).subscribe({next:r=>{
+  forkJoin({compras:this.api.misCompras(),productos:this.http.get<ValoracionProducto[]>(environment.apiUrl+'/valoraciones/mis-valoraciones'),negocios:this.valoracionesNegocio.obtenerPorCliente(uid),comercios:this.api.buscarNegocios().pipe(catchError(()=>of([]))),propios:this.auth.esRol('NEGOCIO')?this.api.misNegocios():of([]) }).pipe(finalize(()=>this.cargandoValoraciones.set(false))).subscribe({next:r=>{
    this.compras.set(ordenarPedidos(r.compras));
    const propias=new Set(r.propios.map(n=>n.id));
    const nombresNegocios=new Map([...r.comercios,...r.propios].map(n=>[n.id,n.nombre]));
    const nombresProductos=new Map<number,string>();
    for(const v of r.compras)for(const p of v.productos||[])nombresProductos.set(p.productoId,p.nombre);
-   const hist:HistorialValoracion[]=[...r.productos.filter(x=>x.usuarioId===uid).map(x=>({tipo:'producto' as const,id:x.productoId,nombre:nombresProductos.get(x.productoId)||'Producto #'+x.productoId,estrellas:x.estrellas,comentario:x.comentario,fecha:x.fecha})),...r.negocios.map(x=>({tipo:'negocio' as const,id:x.negocioId,nombre:nombresNegocios.get(x.negocioId)||'Comercio #'+x.negocioId,estrellas:x.estrellas,comentario:x.comentario,fecha:x.fecha}))];
+   const hist:HistorialValoracion[]=[...r.productos.filter(x=>x.usuarioId===uid).map(x=>({tipo:'producto' as const,id:x.productoId,nombre:nombresProductos.get(x.productoId)||'Producto #'+x.productoId,estrellas:x.estrellas,comentario:x.comentario,fecha:x.fecha,estadoModeracion:x.estadoModeracion})),...r.negocios.map(x=>({tipo:'negocio' as const,id:x.negocioId,nombre:nombresNegocios.get(x.negocioId)||'Comercio #'+x.negocioId,estrellas:x.estrellas,comentario:x.comentario,fecha:x.fecha,estadoModeracion:x.estadoModeracion}))];
    hist.sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));this.historial.set(hist);
    const publicadas=new Set(hist.map(x=>x.tipo+':'+x.id));const pendientes=new Map<string,PendienteValoracion>();
    for(const v of r.compras.filter(x=>x.estado.trim().toUpperCase()==='ENTREGADO')){

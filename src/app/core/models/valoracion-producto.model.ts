@@ -6,6 +6,7 @@ export interface ValoracionProducto {
   estrellas: number;
   comentario: string | null;
   fecha: string | null;
+  estadoModeracion?: 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
 }
 
 /** Resumen devuelto por GET /valoraciones/promedio?productoId=... */
