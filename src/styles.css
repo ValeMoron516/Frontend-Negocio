@@ -2868,3 +2868,21 @@ select:focus-visible {
 @media(max-width:750px){.store-profile-heading{grid-template-columns:76px minmax(0,1fr);gap:14px}.store-profile-heading>.btn{grid-column:1/-1;justify-self:start}.store-profile-image{width:76px;height:76px}.public-store-image{width:82px;min-width:82px}.business-profile-summary img{width:72px;height:72px}}
 @media(max-width:600px){.account-form .form-grid{grid-template-columns:1fr}}
 @media(max-width:420px){.public-store-card{flex-direction:column;align-items:flex-start}.public-store-image{width:100%;height:145px}.business-profile-summary{align-items:flex-start}}
+
+
+/* Carga y previsualización de imágenes desde el formulario de productos */
+.imagenes-producto-form { display: grid; gap: 12px; padding: 16px; border: 1px solid #dbe3ef; border-radius: 12px; background: #f8fafc; }
+.imagenes-producto-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.imagenes-producto-heading h3 { margin: 0 0 4px; color: #0f172a; font-size: 1rem; }
+.imagenes-producto-heading p, .ayuda-imagenes { margin: 0; color: #64748b; font-size: .84rem; }
+.imagenes-contador { flex: 0 0 auto; padding: 4px 9px; border-radius: 999px; background: #e2e8f0; color: #334155; font-size: .8rem; font-weight: 700; }
+.selector-imagenes { display: inline-flex; width: fit-content; align-items: center; justify-content: center; padding: 10px 14px; border: 1px dashed #94a3b8; border-radius: 9px; color: #334155; background: white; cursor: pointer; font-weight: 600; }
+.selector-imagenes input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.imagenes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+.imagen-preview { position: relative; min-width: 0; overflow: hidden; border: 1px solid #dbe3ef; border-radius: 9px; background: white; }
+.imagen-preview img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; padding: 6px; }
+.imagen-preview span { display: block; overflow: hidden; padding: 6px 8px; color: #475569; font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
+.imagen-preview-nueva { border-color: #93c5fd; }
+.quitar-imagen { position: absolute; top: 5px; right: 5px; width: 27px; height: 27px; border: 0; border-radius: 50%; background: rgba(15, 23, 42, .82); color: white; font-size: 1.15rem; line-height: 1; cursor: pointer; }
+.quitar-imagen:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 560px) { .imagenes-producto-form { padding: 12px; } .imagenes-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

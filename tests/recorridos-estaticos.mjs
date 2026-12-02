@@ -16,6 +16,8 @@ const productDetailTs=src('features/productos/producto-detalle/producto-detalle.
 const productImage=src('shared/producto-imagen.ts');
 const productImagesService=src('shared/producto-imagenes.service.ts');
 const productCard=src('shared/producto-tarjeta.component.ts');
+const productForm=src('features/productos/producto-formulario/producto-formulario.component.ts');
+const productService=src('core/services/producto.service.ts');
 const negocio=src('features/negocio/panel-negocio.component.ts');
 const ventas=src('features/negocio/ventas-negocio.component.ts');
 check('Catálogo público',routes.includes("{path:'productos',component:ProductoListaComponent}"));
@@ -55,4 +57,9 @@ check('Pedidos y ventas navega a pantalla propia',negocio.includes('routerLink="
 check('Ver ventas navega al negocio seleccionado',negocio.includes("[routerLink]=\"['/negocio/ventas',n.id]\""));
 check('Sin ventas se muestra mensaje claro',ventas.includes('Este negocio todavía no tiene ventas'));
 check('Cambio de estado confirma desde API',ventas.includes('this.api.cambiarEstado(id, estado,'));
+check('Formulario permite seleccionar varias imágenes',productForm.includes('type="file"') && productForm.includes('multiple') && productForm.includes('seleccionarImagenes'));
+check('Crear usa el ID devuelto antes de subir imágenes',productForm.includes('respuesta.id') && productForm.includes('subirImagenesPendientes(id'));
+check('Se puede reintentar la carga sin duplicar el producto',productForm.includes('productoGuardado()') && productForm.includes('Reintentar carga de imágenes'));
+check('El servicio envía imágenes al endpoint multipart',productService.includes("datos.append('imagenes'") && productService.includes('/imagenes`'));
+
 console.log('Comprobaciones estáticas de recorridos aprobadas. La validación E2E exige Angular, Spring Boot y BD ejecutándose.');
