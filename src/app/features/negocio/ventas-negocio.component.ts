@@ -1,3 +1,8 @@
+import {EstadoPedidoComponent} from '../../shared/estado-pedido.component';
+import {CancelarPedidoComponent} from '../../shared/cancelar-pedido.component';
+import {DestroyRef} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {interval, exhaustMap, EMPTY, map, catchError as ignorarError} from 'rxjs';
 import {CommonModule} from '@angular/common';
 import {Component, OnInit, inject, signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
@@ -9,7 +14,7 @@ import {textoDeError} from '../../core/utils/mensaje-error';
 /** Página de pedidos y ventas de los comercios propios, sin datos simulados. */
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, PrecioArPipe],
+  imports: [CommonModule, FormsModule, RouterLink, PrecioArPipe, EstadoPedidoComponent, CancelarPedidoComponent],
   styles: [`
     .business-order.order-card{display:block;padding:18px;border:1px solid #dce6f2;border-radius:14px;background:#fff;margin:12px 0}
     .order-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -85,7 +90,7 @@ import {textoDeError} from '../../core/utils/mensaje-error';
             </select>
             <span>{{ventasFiltradas().length}} resultado(s)</span>
           </div>          <div class="orders-stack" *ngIf="!cargandoVentas() && !error()">
-            <article class="business-order order-card" *ngFor="let v of ventasFiltradas()">
+            <article class="business-order order-card" *ngFor="let v of ventasFiltradas(); trackBy: identificarPedido">
               <div class="order-card-head">
                 <div><strong>Pedido #{{v.id}}</strong><p>Importe: {{v.total | precioAr}}</p></div>
                 <span class="order-badge" [class.paid]="v.estado==='PAGADO'" [class.sent]="v.estado==='ENVIADO'" [class.done]="v.estado==='ENTREGADO'" [class.cancelled]="v.estado==='CANCELADO'">{{v.estado}}</span>
@@ -95,6 +100,7 @@ import {textoDeError} from '../../core/utils/mensaje-error';
                 <span *ngIf="v.numeroComprobante">Comprobante: {{v.numeroComprobante}}</span>
                 <span *ngIf="v.numeroEnvio">Envío: {{v.numeroEnvio}}</span>
               </div>
+              <app-estado-pedido [venta]="v"/><app-cancelar-pedido *ngIf="v.estado==='PENDIENTE'" [comercio]="true" [ocupado]="actualizando()!==0" (confirmado)="cancelar(v.id,$event)"/>
               <div class="order-editor" *ngIf="opcionesEstado(v.estado).length>1; else pedidoFinal">
                 <label [attr.for]="'estado-venta-'+v.id">Cambiar estado
                   <select [id]="'estado-venta-'+v.id" [ngModel]="estadosSeleccionados()[v.id] ?? v.estado" (ngModelChange)="seleccionarEstado(v.id,$event)" [disabled]="actualizando()!==0">
@@ -147,7 +153,15 @@ export class VentasNegocioComponent implements OnInit {
   private rutaId = 0;
   private negociosCargados = false;
 
-  ngOnInit(): void {
+  private destroyRef=inject(DestroyRef);
+  cancelar(id:number,motivo:string):void {
+    if(this.actualizando())return;
+    this.actualizando.set(id);this.error.set('');this.mensaje.set('');
+    this.api.cancelarPedido(id,motivo,true).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:v=>{this.actualizando.set(0);this.ventas.update(items=>ordenarPedidos(items.map(x=>x.id===id?v:x)));this.mensaje.set('Pedido cancelado.');},error:e=>{this.actualizando.set(0);this.error.set(textoDeError(e));this.cargarVentas(this.negocioId());}});
+  }
+  identificarPedido(index: number, pedido: {id: number}): number { return pedido.id; }
+ ngOnInit(): void {
+    interval(15000).pipe(exhaustMap(()=>{const id=this.negocioId();return !id||this.actualizando()||this.cargandoVentas()?EMPTY:this.api.ventasNegocio(id).pipe(ignorarError(()=>EMPTY),map(ventas=>({id,ventas})));}),takeUntilDestroyed(this.destroyRef)).subscribe(({id,ventas})=>{if(id===this.negocioId()&&!this.actualizando()&&!this.cargandoVentas()){this.ventas.set(ordenarPedidos(ventas));}});
     this.ruta.paramMap.subscribe(parametros => {
       const id = Number(parametros.get('id') ?? 0);
       this.rutaId = Number.isSafeInteger(id) && id > 0 ? id : 0;
@@ -174,8 +188,8 @@ export class VentasNegocioComponent implements OnInit {
   opcionesEstado(estado: string): string[] {
     const actual = estado.trim().toUpperCase();
     switch (actual) {
-      case 'PENDIENTE': return ['PENDIENTE', 'PAGADO', 'CANCELADO'];
-      case 'PAGADO': return ['PAGADO', 'ENVIADO', 'CANCELADO'];
+      case 'PENDIENTE': return ['PENDIENTE', 'PAGADO'];
+      case 'PAGADO': return ['PAGADO', 'ENVIADO'];
       case 'ENVIADO': return ['ENVIADO', 'ENTREGADO'];
       default: return [actual];
     }

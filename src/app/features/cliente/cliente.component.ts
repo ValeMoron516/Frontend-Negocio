@@ -1,3 +1,8 @@
+import {EstadoPedidoComponent} from '../../shared/estado-pedido.component';
+import {CancelarPedidoComponent} from '../../shared/cancelar-pedido.component';
+import {DestroyRef} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {interval, exhaustMap, EMPTY, catchError as ignorarError} from 'rxjs';
 import {HttpClient} from '@angular/common/http';
 import {forkJoin, of, catchError, finalize} from 'rxjs';
 import {environment} from '../../../environments/environment';
@@ -8,7 +13,7 @@ import {Component,inject,signal,computed,OnInit} from '@angular/core';import {Co
 type PendienteValoracion = {tipo:'producto'|'negocio';id:number;nombre:string;compraId:number};
 type HistorialValoracion = {tipo:'producto'|'negocio';id:number;nombre:string;estrellas:number;comentario:string|null;fecha:string|null};
 
-@Component({standalone:true,imports:[CommonModule,FormsModule,RouterLink,RouterLinkActive,PrecioArPipe],styles:[`.review-tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}.review-row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:15px 0;border-bottom:1px solid #dce6f2;flex-wrap:wrap}.review-row small{display:block;color:#60718a;margin-top:4px}.review-stars{color:#a65e00;font-weight:700}.review-form{margin-top:20px}.review-label{font-size:.8rem;color:#60718a}.review-row:last-child{border-bottom:0}`],template:`
+@Component({standalone:true,imports:[CommonModule,FormsModule,RouterLink,RouterLinkActive,PrecioArPipe,EstadoPedidoComponent,CancelarPedidoComponent],styles:[`.status-pill.cancelado{background:#fee2e2!important;color:#b91c1c!important}.review-tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}.review-row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:15px 0;border-bottom:1px solid #dce6f2;flex-wrap:wrap}.review-row small{display:block;color:#60718a;margin-top:4px}.review-stars{color:#a65e00;font-weight:700}.review-form{margin-top:20px}.review-label{font-size:.8rem;color:#60718a}.review-row:last-child{border-bottom:0}`],template:`
 <div class="account-layout">
   <aside class="account-sidebar">
     <div class="account-identity"><div class="account-avatar">{{(auth.usuario()?.nombre||'C').charAt(0).toUpperCase()}}</div><strong>{{auth.usuario()?.nombre||'Mi cuenta'}}</strong><small>Cuenta de cliente</small></div>
@@ -34,14 +39,14 @@ type HistorialValoracion = {tipo:'producto'|'negocio';id:number;nombre:string;es
       <h2 class="account-subtitle">Explorar</h2><div class="account-explore"><a routerLink="/productos">Ver productos <small>Explorá el catálogo completo</small></a><a routerLink="/negocios">Ver negocios <small>Conocé los comercios disponibles</small></a></div>
       <section class="account-panel"><div class="account-section-head"><div><h2>Compras recientes</h2><p>Consultá tus últimas compras.</p></div><a class="btn btn-soft" routerLink="/cliente/compras">Ver historial →</a></div>
         <div *ngIf="!compras().length" class="empty-soft">Todavía no tenés compras registradas.</div>
-        <div *ngFor="let v of compras().slice(0,3)" class="account-order-row"><div><strong>Compra #{{v.id}}</strong><small>{{v.fechaVenta}} · {{v.productos.length}} producto(s)</small></div><span class="status-pill" [class.delivered]="v.estado==='ENTREGADO'">{{v.estado}}</span><strong>{{v.total | precioAr}}</strong><a class="btn btn-soft" [routerLink]="['/cliente/pagos']" [queryParams]="{pedidos:v.id}" aria-label="Ver pago de compra">Pago y seguimiento →</a></div>
+        <div *ngFor="let v of compras().slice(0,3)" class="account-order-row"><div><strong>Compra #{{v.id}}</strong><small>{{v.fechaVenta}} · {{v.productos.length}} producto(s)</small></div><span class="status-pill" translate="no" [class.delivered]="v.estado==='ENTREGADO'" [class.cancelado]="v.estado==='CANCELADO'" [textContent]="v.estado"></span><strong>{{v.total | precioAr}}</strong><a class="btn btn-soft" [routerLink]="['/cliente/pagos']" [queryParams]="{pedidos:v.id}" [attr.aria-label]="v.estado==='CANCELADO'?'Ver detalle':'Pago y seguimiento'" [textContent]="v.estado==='CANCELADO'?'Ver detalle':'Pago y seguimiento'"> →</a></div>
       </section>
     </ng-container>
     <ng-container *ngIf="vista==='compras'">
       <header class="account-heading"><span class="kicker">MI CUENTA</span><h1>Mis compras</h1><p>Consultá los pedidos y sus estados.</p></header>
       <section class="account-panel"><div class="account-section-head"><h2>Historial de compras</h2><button class="btn btn-soft" type="button" (click)="cargarCompras()">Actualizar</button></div>
         <p class="empty-soft" *ngIf="!compras().length">Todavía no tenés compras registradas.</p>
-        <div *ngFor="let v of compras()" class="account-order-row"><div><strong>Compra #{{v.id}}</strong><small>{{v.fechaVenta}}</small><small *ngFor="let item of v.productos">{{item.cantidad}} × {{item.nombre}}</small><a *ngIf="v.estado==='ENTREGADO'" routerLink="/cliente/valoraciones" [queryParams]="{compra:v.id}">Ver valoraciones de esta compra →</a></div><span class="status-pill" [class.delivered]="v.estado==='ENTREGADO'">{{v.estado}}</span><strong>{{v.total | precioAr}}</strong><a class="btn btn-soft" [routerLink]="['/cliente/pagos']" [queryParams]="{pedidos:v.id}" aria-label="Ver pago de compra">Pago y seguimiento →</a></div>
+        <div *ngFor="let v of compras(); trackBy: identificarPedido" class="account-order-row"><div><strong>Compra #{{v.id}}</strong><small>{{v.fechaVenta}}</small><small *ngFor="let item of v.productos">{{item.cantidad}} × {{item.nombre}}</small><app-estado-pedido [venta]="v"/><app-cancelar-pedido *ngIf="v.estado==='PENDIENTE'" [ocupado]="cancelando()!==0" (confirmado)="cancelar(v.id,$event)"/><a *ngIf="v.estado==='ENTREGADO'" routerLink="/cliente/valoraciones" [queryParams]="{compra:v.id}">Ver valoraciones de esta compra →</a></div><span class="status-pill" translate="no" [class.delivered]="v.estado==='ENTREGADO'" [class.cancelado]="v.estado==='CANCELADO'" [textContent]="v.estado"></span><strong>{{v.total | precioAr}}</strong><a class="btn btn-soft" [routerLink]="['/cliente/pagos']" [queryParams]="{pedidos:v.id}" [attr.aria-label]="v.estado==='CANCELADO'?'Ver detalle':'Pago y seguimiento'" [textContent]="v.estado==='CANCELADO'?'Ver detalle':'Pago y seguimiento'"> →</a></div>
       </section>
     </ng-container>
     <ng-container *ngIf="vista==='direcciones' || vista==='nueva-direccion'">
@@ -124,7 +129,11 @@ export class ClienteComponent implements OnInit {private productosApi=inject(Pro
   },error:e=>{this.error.set('No se pudo cargar el historial de valoraciones. '+textoDeError(e));this.listo.set(false);}});
  }
  irA(id:string){document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});}
- ngOnInit(){if(this.vista!=='valoraciones'){this.cargar();this.cargarDirecciones();}this.cargarCompras();}
+ private destroyRef=inject(DestroyRef);
+ cancelando=signal(0);
+ cancelar(id:number,motivo:string){if(this.cancelando())return;this.cancelando.set(id);this.error.set('');this.mensaje.set('');this.api.cancelarPedido(id,motivo).pipe(finalize(()=>this.cancelando.set(0)),takeUntilDestroyed(this.destroyRef)).subscribe({next:v=>{this.compras.update(items=>ordenarPedidos(items.map(x=>x.id===id?v:x)));this.mensaje.set('Pedido cancelado.');},error:e=>{this.error.set(textoDeError(e));this.cargarCompras();}});}
+ identificarPedido(index: number, pedido: {id: number}): number { return pedido.id; }
+ ngOnInit(){if(this.vista==='compras'||this.vista==='resumen')interval(15000).pipe(exhaustMap(()=>this.cancelando()?EMPTY:this.api.misCompras().pipe(ignorarError(()=>EMPTY))),takeUntilDestroyed(this.destroyRef)).subscribe(r=>{if(!this.cancelando())this.compras.set(ordenarPedidos(r));});if(this.vista!=='valoraciones'){this.cargar();this.cargarDirecciones();}this.cargarCompras();}
  cargar(){this.productosApi.obtenerProductos(this.busqueda).subscribe({next:r=>this.productos.set(r),error:e=>this.error.set('No se pudo cargar el catálogo. '+textoDeError(e))});}
  cargarDirecciones(){const id=this.auth.usuario()?.id;if(!id)return;this.api.direcciones(id).subscribe({next:d=>this.direcciones.set(d),error:e=>this.error.set('No se pudieron cargar las direcciones. '+textoDeError(e))});}
  crearDireccion(){const id=this.auth.usuario()?.id;if(!id)return;this.api.crearDireccion({...this.nueva,usuarioId:id}).subscribe({next:()=>{this.mensaje.set('Dirección guardada');this.cargarDirecciones();this.router.navigate(['/cliente/direcciones']);},error:e=>this.error.set('No se pudo guardar la dirección. '+textoDeError(e))});}

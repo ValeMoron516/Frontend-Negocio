@@ -1,7 +1,7 @@
 import {Injectable,inject,signal} from '@angular/core';import {HttpClient} from '@angular/common/http';import {environment} from '../../../environments/environment';import {Producto} from '../models/producto.model';import type {ValoracionProducto,PromedioValoracionProducto} from '../models/valoracion-producto.model';
 export interface Direccion {id?:number;usuarioId:number;calle:string;numero:string;ciudad:string;codigoPostal:string;}
 export interface ItemCarrito {producto:Producto;cantidad:number;}
-export interface Venta {numeroComprobante?:string|null;numeroEnvio?:string|null;id:number;negocioId:number;direccionId:number;estado:string;total:number;fechaVenta:string;productos:{productoId:number;nombre:string;cantidad:number;precioUnitario:number}[];}
+export interface Venta {canceladoPor?:string|null;motivoCancelacion?:string|null;numeroComprobante?:string|null;numeroEnvio?:string|null;id:number;negocioId:number;direccionId:number;estado:string;total:number;fechaVenta:string;productos:{productoId:number;nombre:string;cantidad:number;precioUnitario:number}[];}
 /** Contrato opcional acordado para integrar los datos que configura el comerciante. */
 export interface Negocio {id:number;usuarioId:number;nombre:string;descripcion:string;esDemo?:boolean;aliasBancario?:string|null;titularCuenta?:string|null;whatsappComercial?:string|null;imagenUrl?:string|null;}
 export interface DatosTransferenciaNegocio {aliasBancario:string|null;titularCuenta:string|null;whatsappComercial:string|null;}
@@ -50,5 +50,6 @@ export interface Pagina<T> {data:T[];meta?:{totalPages?:number;page?:number;tota
  rechazarSolicitud(id:number,motivo:string){return this.http.post(this.base+'/solicitudes-negocio/'+id+'/rechazar',{motivo});}
  ventasNegocio(id:number){return this.http.get<Venta[]>(this.base+'/ventas/negocio/'+id);}
  actualizarNegocio(id:number,datos:Partial<Negocio>){return this.http.put<Negocio>(this.base+'/negocio/'+id,datos);}
+ cancelarPedido(id:number,motivo:string,comercio=false){return this.http.patch<Venta>(this.base+'/ventas/'+id+(comercio?'/cancelar-comercio':'/cancelar-cliente'),{motivo});}
  cambiarEstado(id:number,estado:string,numeroComprobante?:string,numeroEnvio?:string){return this.http.patch<Venta>(this.base+'/ventas/'+id+'/estado',{estado,numeroComprobante,numeroEnvio});}
 }
