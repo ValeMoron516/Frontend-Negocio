@@ -85,24 +85,50 @@ import { IMAGEN_PRODUCTO_FALLBACK } from '../../../shared/producto-imagen';
 
           <div class="imagenes-grid" *ngIf="imagenesExistentes().length">
             <div class="imagen-preview" *ngFor="let imagen of imagenesExistentes(); let i = index">
-              <img [src]="imagen" [alt]="'Imagen actual ' + (i + 1)" (error)="imagenFallida($event)" />
-              <span>{{ i === 0 ? 'Portada actual' : 'Imagen actual' }}</span>
+              <img [src]="imagen.url" [alt]="'Imagen actual ' + (i + 1)" (error)="imagenFallida($event)" />
+              <button
+                type="button"
+                class="quitar-imagen"
+                *ngIf="editando"
+                (click)="eliminarImagenExistente(imagen)"
+                [disabled]="guardando() || actualizandoGaleria()"
+                aria-label="Eliminar imagen existente"
+                title="Eliminar imagen"
+              >×</button>
+              <span class="portada-badge" *ngIf="i === 0">★ Portada actual</span>
+              <button
+                type="button"
+                class="marcar-portada"
+                *ngIf="editando && i !== 0"
+                (click)="establecerPortadaExistente(imagen)"
+                [disabled]="guardando() || actualizandoGaleria()"
+              >Hacer portada</button>
+              <span>{{ imagen.nombre }}</span>
             </div>
           </div>
 
           <label class="selector-imagenes">
             <span>＋ Seleccionar fotografías</span>
-            <input type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="seleccionarImagenes($event)" [disabled]="guardando()" />
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="seleccionarImagenes($event)" [disabled]="guardando() || actualizandoGaleria()" />
           </label>
-          <p class="ayuda-imagenes">{{ editando ? 'Las imágenes nuevas se agregan después de las existentes y se conserva la portada actual.' : 'La primera imagen seleccionada quedará como portada del producto.' }}</p>
+          <p class="ayuda-imagenes">{{ editando ? 'Podés eliminar imágenes anteriores o elegir otra portada. Las fotos nuevas se agregan al guardar.' : 'La primera imagen seleccionada quedará como portada del producto.' }}</p>
 
           <div class="imagenes-grid" *ngIf="imagenesSeleccionadas().length">
             <div class="imagen-preview imagen-preview-nueva" *ngFor="let imagen of imagenesSeleccionadas(); let i = index">
               <img [src]="imagen.preview" [alt]="imagen.file.name" />
-              <button type="button" class="quitar-imagen" (click)="quitarImagen(i)" [disabled]="guardando()" aria-label="Quitar imagen">×</button>
+              <button type="button" class="quitar-imagen" (click)="quitarImagen(i)" [disabled]="guardando() || actualizandoGaleria()" aria-label="Quitar imagen" title="Quitar imagen">×</button>
+              <span class="portada-badge" *ngIf="esPortadaNueva(imagen, i)">★ Nueva portada</span>
+              <button
+                type="button"
+                class="marcar-portada"
+                *ngIf="editando && !esPortadaNueva(imagen, i)"
+                (click)="seleccionarNuevaPortada(imagen)"
+                [disabled]="guardando() || actualizandoGaleria()"
+              >Usar como portada</button>
               <span>{{ imagen.file.name }}</span>
             </div>
           </div>
+          <p class="ayuda-imagenes" *ngIf="actualizandoGaleria()">Actualizando la galería…</p>
           <p class="error" *ngIf="errorImagenes()">{{ errorImagenes() }}</p>
         </section>
 
@@ -130,10 +156,13 @@ export class ProductoFormularioComponent implements OnInit, OnDestroy {
   categorias = signal<Categoria[]>([]);
   error = signal('');
   guardando = signal(false);
-  imagenesExistentes = signal<string[]>([]);
+  actualizandoGaleria = signal(false);
+  imagenesExistentes = signal<Array<{ url: string; nombre: string }>>([]);
   imagenesSeleccionadas = signal<Array<{ file: File; preview: string }>>([]);
   errorImagenes = signal('');
   productoGuardado = signal(false);
+  portadaNuevaPreview = signal<string | null>(null);
+  portadaPendienteNombre = signal<string | null>(null);
   private productoGuardadoId: number | null = null;
   private readonly fallbackImagen = IMAGEN_PRODUCTO_FALLBACK;
   producto: Producto = {
@@ -165,9 +194,7 @@ export class ProductoFormularioComponent implements OnInit, OnDestroy {
         next: (p) => {
           this.producto = p;
           this.productoGuardadoId = p.id ?? this.productoId;
-          this.imagenesApi.obtenerImagenes(p.imagenUrl).subscribe((imagenes) => {
-            this.imagenesExistentes.set(imagenes.filter((url) => url !== this.fallbackImagen));
-          });
+          this.cargarImagenesExistentes();
         },
         error: (e) => this.error.set('No se pudo cargar el producto. ' + textoDeError(e)),
       });
@@ -217,7 +244,91 @@ export class ProductoFormularioComponent implements OnInit, OnDestroy {
     const removida = actuales[indice];
     if (removida) URL.revokeObjectURL(removida.preview);
     this.imagenesSeleccionadas.set(actuales.filter((_, i) => i !== indice));
+    if (removida?.preview === this.portadaNuevaPreview()) this.portadaNuevaPreview.set(null);
     this.errorImagenes.set('');
+  }
+
+  esPortadaNueva(imagen: { file: File; preview: string }, indice: number): boolean {
+    const seleccionada = this.portadaNuevaPreview();
+    if (seleccionada) return seleccionada === imagen.preview;
+    return this.imagenesExistentes().length === 0 && indice === 0;
+  }
+
+  seleccionarNuevaPortada(imagen: { file: File; preview: string }): void {
+    this.portadaNuevaPreview.set(imagen.preview);
+    this.portadaPendienteNombre.set(null);
+  }
+
+  eliminarImagenExistente(imagen: { url: string; nombre: string }): void {
+    const id = this.productoGuardadoId ?? this.productoId;
+    if (!id || !this.editando || this.actualizandoGaleria() || this.guardando()) return;
+    if (!window.confirm('¿Querés eliminar esta imagen del producto?')) return;
+
+    this.actualizandoGaleria.set(true);
+    this.errorImagenes.set('');
+    this.api.eliminarImagen(id, imagen.nombre).subscribe({
+      next: (nombres) => {
+        this.aplicarOrdenManifiesto(nombres);
+        this.imagenesApi.invalidarCache(this.producto.imagenUrl || `img/productos/${id}`);
+        if (this.portadaPendienteNombre() === imagen.nombre) this.portadaPendienteNombre.set(null);
+        this.actualizandoGaleria.set(false);
+      },
+      error: (e) => {
+        this.errorImagenes.set('No se pudo eliminar la imagen. ' + textoDeError(e));
+        this.actualizandoGaleria.set(false);
+      },
+    });
+  }
+
+  establecerPortadaExistente(imagen: { url: string; nombre: string }): void {
+    const id = this.productoGuardadoId ?? this.productoId;
+    if (!id || !this.editando || this.actualizandoGaleria() || this.guardando()) return;
+
+    this.actualizandoGaleria.set(true);
+    this.errorImagenes.set('');
+    this.api.establecerPortada(id, imagen.nombre).subscribe({
+      next: (nombres) => {
+        this.aplicarOrdenManifiesto(nombres);
+        this.portadaNuevaPreview.set(null);
+        this.portadaPendienteNombre.set(null);
+        this.imagenesApi.invalidarCache(this.producto.imagenUrl || `img/productos/${id}`);
+        this.actualizandoGaleria.set(false);
+      },
+      error: (e) => {
+        this.errorImagenes.set('No se pudo cambiar la portada. ' + textoDeError(e));
+        this.actualizandoGaleria.set(false);
+      },
+    });
+  }
+
+  private cargarImagenesExistentes(): void {
+    const ruta = this.producto.imagenUrl || `img/productos/${this.productoId}`;
+    this.imagenesApi.obtenerImagenes(ruta).subscribe((imagenes) => {
+      this.imagenesExistentes.set(
+        imagenes
+          .filter((url) => url !== this.fallbackImagen)
+          .map((url) => ({ url, nombre: this.nombreDesdeUrl(url) })),
+      );
+    });
+  }
+
+  private aplicarOrdenManifiesto(nombres: string[]): void {
+    const actuales = new Map<string, { url: string; nombre: string }>();
+    for (const imagen of this.imagenesExistentes()) actuales.set(imagen.nombre, imagen);
+    this.imagenesExistentes.set(
+      nombres
+        .map((nombre) => actuales.get(nombre))
+        .filter((imagen): imagen is { url: string; nombre: string } => imagen !== undefined),
+    );
+  }
+
+  private nombreDesdeUrl(url: string): string {
+    const parte = url.split(/[?#]/, 1)[0].split('/').pop() || '';
+    try {
+      return decodeURIComponent(parte);
+    } catch {
+      return parte;
+    }
   }
 
   imagenFallida(event: Event): void {
@@ -285,10 +396,6 @@ export class ProductoFormularioComponent implements OnInit, OnDestroy {
         }
         this.productoGuardadoId = id;
         this.productoGuardado.set(true);
-        if (!this.imagenesSeleccionadas().length) {
-          this.router.navigate(['/negocio/productos']);
-          return;
-        }
         this.subirImagenesPendientes(id, respuesta.imagenUrl);
       },
       error: (e) => {
@@ -299,21 +406,61 @@ export class ProductoFormularioComponent implements OnInit, OnDestroy {
   }
 
   private subirImagenesPendientes(id: number, imagenUrl?: string | null): void {
-    const archivos = this.imagenesSeleccionadas().map((item) => item.file);
+    const seleccionadas = this.imagenesSeleccionadas();
+    const archivos = seleccionadas.map((item) => item.file);
     if (!archivos.length) {
+      if (this.portadaPendienteNombre()) {
+        this.guardarPortadaPendiente(id, imagenUrl);
+      } else {
+        this.router.navigate(['/negocio/productos']);
+      }
+      return;
+    }
+
+    const indicePortadaNueva = seleccionadas.findIndex((item) => item.preview === this.portadaNuevaPreview());
+    this.guardando.set(true);
+    this.errorImagenes.set('');
+    this.api.subirImagenes(id, archivos).subscribe({
+      next: (nombres) => {
+        this.imagenesApi.invalidarCache(imagenUrl || this.producto.imagenUrl || `img/productos/${id}`);
+        this.liberarPrevisualizaciones();
+        this.imagenesSeleccionadas.set([]);
+        this.portadaNuevaPreview.set(null);
+
+        if (indicePortadaNueva >= 0) {
+          const indiceEnManifiesto = nombres.length - archivos.length + indicePortadaNueva;
+          const nombrePortada = nombres[indiceEnManifiesto];
+          if (nombrePortada) {
+            this.portadaPendienteNombre.set(nombrePortada);
+            this.guardarPortadaPendiente(id, imagenUrl);
+            return;
+          }
+        }
+        this.router.navigate(['/negocio/productos']);
+      },
+      error: (e) => {
+        this.errorImagenes.set('El producto ya fue guardado, pero no se pudieron subir las imágenes. ' + textoDeError(e) + ' Podés reintentar sin crear el producto nuevamente.');
+        this.guardando.set(false);
+      },
+    });
+  }
+
+  private guardarPortadaPendiente(id: number, imagenUrl?: string | null): void {
+    const nombre = this.portadaPendienteNombre();
+    if (!nombre) {
       this.router.navigate(['/negocio/productos']);
       return;
     }
 
     this.guardando.set(true);
-    this.errorImagenes.set('');
-    this.api.subirImagenes(id, archivos).subscribe({
+    this.api.establecerPortada(id, nombre).subscribe({
       next: () => {
+        this.portadaPendienteNombre.set(null);
         this.imagenesApi.invalidarCache(imagenUrl || this.producto.imagenUrl || `img/productos/${id}`);
         this.router.navigate(['/negocio/productos']);
       },
       error: (e) => {
-        this.errorImagenes.set('El producto ya fue guardado, pero no se pudieron subir las imágenes. ' + textoDeError(e) + ' Podés reintentar sin crear el producto nuevamente.');
+        this.errorImagenes.set('Las imágenes se subieron, pero no se pudo cambiar la portada. ' + textoDeError(e) + ' Podés guardar nuevamente para reintentar.');
         this.guardando.set(false);
       },
     });
