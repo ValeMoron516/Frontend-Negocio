@@ -2883,6 +2883,9 @@ select:focus-visible {
 .imagen-preview img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; padding: 6px; }
 .imagen-preview span { display: block; overflow: hidden; padding: 6px 8px; color: #475569; font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
 .imagen-preview-nueva { border-color: #93c5fd; }
-.quitar-imagen { position: absolute; top: 5px; right: 5px; width: 27px; height: 27px; border: 0; border-radius: 50%; background: rgba(15, 23, 42, .82); color: white; font-size: 1.15rem; line-height: 1; cursor: pointer; }
+.quitar-imagen { position: absolute; z-index: 2; top: 5px; right: 5px; display: flex; width: 27px; height: 27px; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: #1267e7; color: #fff; font-size: 21px; font-weight: 600; line-height: 1; text-align: center; cursor: pointer; }
 .quitar-imagen:disabled { opacity: .5; cursor: not-allowed; }
+.portada-badge { position: absolute; right: 5px; bottom: 31px; left: 5px; display: block; overflow: hidden; padding: 4px 5px !important; border-radius: 5px; background: rgba(7, 27, 61, .88); color: #fff !important; font-size: .65rem !important; font-weight: 700; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.marcar-portada { position: absolute; right: 5px; bottom: 31px; left: 5px; display: block; overflow: hidden; padding: 4px 5px; border: 1px solid #bfdbfe; border-radius: 5px; background: rgba(239, 246, 255, .96); color: #1d4ed8; font-size: .65rem; font-weight: 700; line-height: 1.25; text-align: center; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.marcar-portada:disabled { opacity: .5; cursor: not-allowed; }
 @media (max-width: 560px) { .imagenes-producto-form { padding: 12px; } .imagenes-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

@@ -61,5 +61,9 @@ check('Formulario permite seleccionar varias imágenes',productForm.includes('ty
 check('Crear usa el ID devuelto antes de subir imágenes',productForm.includes('respuesta.id') && productForm.includes('subirImagenesPendientes(id'));
 check('Se puede reintentar la carga sin duplicar el producto',productForm.includes('productoGuardado()') && productForm.includes('Reintentar carga de imágenes'));
 check('El servicio envía imágenes al endpoint multipart',productService.includes("datos.append('imagenes'") && productService.includes('/imagenes`'));
+check('El formulario permite eliminar imágenes ya guardadas',productForm.includes('eliminarImagenExistente(imagen)') && productService.includes('eliminarImagen(id: number, nombre: string)'));
+check('El formulario permite elegir otra portada entre las imágenes existentes',productForm.includes('establecerPortadaExistente(imagen)') && productService.includes('establecerPortada(id: number, nombre: string)'));
+check('Se puede elegir una imagen nueva como portada antes de guardar',productForm.includes('seleccionarNuevaPortada(imagen)') && productForm.includes('portadaPendienteNombre'));
+check('El botón de eliminar centra la X con flexbox',readFileSync(join(root,'src/styles.css'),'utf8').includes('.quitar-imagen { position: absolute; z-index: 2; top: 5px; right: 5px; display: flex;') );
 
 console.log('Comprobaciones estáticas de recorridos aprobadas. La validación E2E exige Angular, Spring Boot y BD ejecutándose.');

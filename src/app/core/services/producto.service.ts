@@ -26,6 +26,14 @@ export class ProductoService {
     imagenes.forEach((imagen) => datos.append('imagenes', imagen, imagen.name));
     return this.http.post<string[]>(`${this.url}/${id}/imagenes`, datos);
   }
+  eliminarImagen(id: number, nombre: string) {
+    const params = new HttpParams().set('nombre', nombre);
+    return this.http.delete<string[]>(`${this.url}/${id}/imagenes`, { params });
+  }
+  establecerPortada(id: number, nombre: string) {
+    const params = new HttpParams().set('nombre', nombre);
+    return this.http.put<string[]>(`${this.url}/${id}/imagenes/portada`, null, { params });
+  }
   eliminarProducto(id: number) {
     return this.http.delete<void>(this.url + '/' + id);
   }
