@@ -19,6 +19,7 @@ import { IMAGEN_PRODUCTO_FALLBACK } from '../../../shared/producto-imagen';
     <section class="panel">
       <h2>{{ editando ? 'Editar producto' : 'Nuevo producto del negocio' }}</h2>
       <p class="error" *ngIf="error()">{{ error() }}</p>
+      <p class="error" *ngIf="!editando && !negocioHabilitado()" role="alert">Tu negocio está deshabilitado. No podés crear productos hasta que un administrador lo vuelva a habilitar.</p>
       <form (ngSubmit)="guardar()">
         <label>
           Mi negocio *
@@ -134,7 +135,7 @@ import { IMAGEN_PRODUCTO_FALLBACK } from '../../../shared/producto-imagen';
 
         <div class="account-form-actions">
           <a routerLink="/negocio/productos" class="btn btn-soft">Cancelar</a>
-          <button class="btn btn-primary" [disabled]="guardando()">
+          <button class="btn btn-primary" [disabled]="guardando() || (!editando && !negocioHabilitado())">
             {{ guardando() ? 'Guardando…' : productoGuardado() ? 'Reintentar carga de imágenes' : editando ? 'Guardar cambios' : 'Crear producto' }}
           </button>
         </div>
@@ -173,6 +174,10 @@ export class ProductoFormularioComponent implements OnInit, OnDestroy {
     precio: 0,
     stock: 0,
   };
+
+  negocioHabilitado(): boolean {
+    return this.negocios().find((negocio) => negocio.id === this.producto.negocioId)?.habilitado !== false;
+  }
 
   ngOnInit() {
     this.productoId = Number(this.route.snapshot.paramMap.get('id') || 0);
@@ -346,6 +351,10 @@ export class ProductoFormularioComponent implements OnInit, OnDestroy {
   }
 
   guardar() {
+    if (!this.editando && !this.negocioHabilitado()) {
+      this.avisar('Tu negocio está deshabilitado. No podés crear productos hasta que un administrador lo vuelva a habilitar.');
+      return;
+    }
     if (!this.negocios().some((n) => n.id === this.producto.negocioId)) {
       this.avisar('Seleccioná un negocio propio.');
       return;

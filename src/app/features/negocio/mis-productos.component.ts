@@ -32,8 +32,9 @@ import {textoDeError} from '../../core/utils/mensaje-error';
             <option *ngFor="let n of negocios()" [ngValue]="n.id">{{n.nombre}}</option>
           </select>
         </label>
-        <a *ngIf="negocioId" class="btn btn-primary" [routerLink]="['/productos/nuevo']" [queryParams]="{negocio:negocioId}">+ Crear producto</a>
+        <a *ngIf="negocioId && negocioHabilitado()" class="btn btn-primary" [routerLink]="['/productos/nuevo']" [queryParams]="{negocio:negocioId}">+ Crear producto</a>
       </div>
+      <p *ngIf="negocioId && !negocioHabilitado()" class="warning-banner" role="status">Tu negocio está deshabilitado. No podés crear productos hasta que un administrador lo vuelva a habilitar.</p>
       <div *ngIf="negocioId" class="management-summary">
         <div><h2>Productos de {{nombreNegocio()}}</h2><p>{{filtrados().length}} producto(s) registrados</p></div>
         <button type="button" class="btn btn-soft" (click)="cargar()" [disabled]="cargando()">{{cargando()?'Actualizando…':'Actualizar'}}</button>
@@ -51,7 +52,7 @@ import {textoDeError} from '../../core/utils/mensaje-error';
       </div>
       <p *ngIf="!negocioId && !cargando() && negocios().length" class="empty-soft">Elegí un comercio para administrar sus productos.</p>
       <p *ngIf="!cargando() && !negocios().length && !error()" class="empty-soft">Todavía no tenés negocios aprobados asociados a tu cuenta.</p>
-      <p *ngIf="negocioId && !cargando() && !filtrados().length && !error()" class="empty-soft">Este comercio todavía no tiene productos. Usá «Crear producto» para agregar el primero.</p>
+      <p *ngIf="negocioId && negocioHabilitado() && !cargando() && !filtrados().length && !error()" class="empty-soft">Este comercio todavía no tiene productos. Usá «Crear producto» para agregar el primero.</p>
       <p *ngIf="cargando()" role="status">Cargando productos…</p>
     </section>
       </main>
@@ -63,6 +64,7 @@ import {textoDeError} from '../../core/utils/mensaje-error';
     .management-toolbar{padding-bottom:18px;border-bottom:1px solid #e1e9f5}
     .management-toolbar label{display:flex;align-items:center;gap:12px;font-weight:700}
     .management-toolbar select{min-width:175px;max-width:100%;padding:9px 12px;border:1px solid #cad9ee;border-radius:8px;background:#fff;color:#0c254b}
+    .warning-banner{margin:16px 0;padding:12px 14px;border:1px solid #e6b958;border-radius:8px;background:#fff7df;color:#714d00;font-weight:600}
     .management-summary{margin:18px 0 14px}
     .management-summary h2{margin:0 0 4px;font-size:20px;color:#10294f}
     .management-summary p{margin:0;color:#607797;font-size:14px}
@@ -98,6 +100,7 @@ export class MisProductosComponent implements OnInit {
  private route=inject(ActivatedRoute);private router=inject(Router);private api=inject(NegocioApiService);private productosApi=inject(ProductoService);auth=inject(AuthService);negocios=signal<Negocio[]>([]);productos=signal<Producto[]>([]);error=signal('');mensaje=signal('');cargando=signal(false);negocioId=0;
  filtrados(){return this.productos().filter(p=>p.negocioId===this.negocioId)}
  nombreNegocio(){return this.negocios().find(n=>n.id===this.negocioId)?.nombre||'mi negocio'}
+ negocioHabilitado(){return this.negocios().find(n=>n.id===this.negocioId)?.habilitado!==false}
  ngOnInit(){const solicitado=Number(this.route.snapshot.queryParamMap.get('comercio'));this.api.misNegocios().subscribe({next:ns=>{this.negocios.set(ns.filter(n=>!n.esDemo));const seleccionado=this.negocios().find(n=>n.id===solicitado);if(seleccionado)this.negocioId=seleccionado.id;else if(this.negocios().length)this.negocioId=this.negocios()[0].id;this.cargar()},error:e=>this.error.set('No se pudieron consultar tus negocios. '+textoDeError(e))})}
  seleccionar(){this.mensaje.set('');void this.router.navigate([],{relativeTo:this.route,queryParams:{comercio:this.negocioId||null},queryParamsHandling:'merge'})}
  cargar(){this.cargando.set(true);this.error.set('');this.productosApi.obtenerProductos().subscribe({next:ps=>{this.productos.set(ps);this.cargando.set(false)},error:e=>{this.cargando.set(false);this.error.set('No se pudieron cargar los productos. '+textoDeError(e))}})}
