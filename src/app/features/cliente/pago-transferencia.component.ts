@@ -12,6 +12,7 @@ import {DatosTransferenciaNegocio, Negocio, NegocioApiService, Venta} from '../.
   standalone: true,
   imports: [CommonModule, RouterLink, PrecioArPipe],
   styles: [`
+    .status-pill.cancelado {background:#fee2e2!important;color:#b91c1c!important}
     .datos-bancarios {
       background: #f2f7fd;
       border: 1px solid #dce6f2;
@@ -69,7 +70,7 @@ import {DatosTransferenciaNegocio, Negocio, NegocioApiService, Venta} from '../.
           <h2>Pedido #{{pedido.id}}</h2>
           <p>{{nombreNegocio(pedido.negocioId)}} · {{pedido.fechaVenta}}</p>
         </div>
-        <span class="status-pill" [class.delivered]="pedido.estado==='ENTREGADO'">{{pedido.estado}}</span>
+        <span class="status-pill" translate="no" [class.delivered]="pedido.estado==='ENTREGADO'" [class.cancelado]="pedido.estado==='CANCELADO'" [textContent]="pedido.estado"></span>
       </div>
 
       <div class="summary-line"><span>Importe del pedido</span><strong>{{pedido.total | precioAr}}</strong></div>
@@ -96,7 +97,12 @@ import {DatosTransferenciaNegocio, Negocio, NegocioApiService, Venta} from '../.
         </div>
         <p class="helper-text">El botón abre WhatsApp con el mensaje preparado. Vos adjuntás el comprobante. Enviarlo no confirma el pago: el negocio debe verificar la acreditación antes de marcarlo PAGADO.</p>
       </div>
-      <p class="helper-text" *ngIf="pedido.estado!=='PENDIENTE'">El estado se actualiza cuando el comercio registra el avance del pedido.</p>
+      <div class="error-banner" *ngIf="pedido.estado==='CANCELADO'">
+        <strong>Pedido cancelado. No realices ninguna transferencia.</strong>
+        <p *ngIf="pedido.canceladoPor">Cancelado por: {{pedido.canceladoPor}}</p>
+        <p *ngIf="pedido.motivoCancelacion">Motivo: {{pedido.motivoCancelacion}}</p>
+      </div>
+      <p class="helper-text" *ngIf="pedido.estado!=='PENDIENTE' && pedido.estado!=='CANCELADO'">El estado se actualiza cuando el comercio registra el avance del pedido.</p>
     </section>
   `
 })

@@ -1,3 +1,4 @@
+import { logoComercio } from '../../shared/logo-comercio';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -10,6 +11,7 @@ import { ProductoImagenesService } from '../../shared/producto-imagenes.service'
 import { textoDeError } from '../../core/utils/mensaje-error';
 
 @Component({
+  host: { class: "market-public market-store-detail" },
   selector: 'app-negocio-detalle',
   standalone: true,
   imports: [CommonModule, RouterLink, PrecioArPipe],
@@ -34,12 +36,12 @@ import { textoDeError } from '../../core/utils/mensaje-error';
   `],
   template: `
     <div class="store-detail">
-      <a routerLink="/negocios">← Volver a todos los negocios</a>
+      <a class="market-back" routerLink="/negocios">← Volver a todos los negocios</a>
       <p *ngIf="cargando()" role="status">Cargando comercio...</p>
       <p *ngIf="error()" role="alert" class="store-detail-error">{{ error() }}</p>
       <ng-container *ngIf="negocio() as n">
         <section class="store-detail-hero">
-          <img class="store-detail-image" [src]="n.imagenUrl || '/branding/logo-negocio.png'"
+          <img class="store-detail-image" [src]="logoComercio(n)"
             [alt]="'Imagen de ' + n.nombre" (error)="imagenFallida($event)" />
           <div>
             <span class="kicker">COMERCIO LOCAL</span>
@@ -52,7 +54,9 @@ import { textoDeError } from '../../core/utils/mensaje-error';
           </div>
         </section>
         <section aria-label="Productos del comercio">
-          <h2>Productos de {{ n.nombre }}</h2>
+          <div class="public-section-heading market-store-products-heading">
+            <div><span class="market-eyebrow">CATÁLOGO DEL COMERCIO</span><h2>Productos de {{ n.nombre }}</h2></div>
+          </div>
           <p *ngIf="cargandoProductos()" role="status">Buscando productos...</p>
           <p *ngIf="errorProductos()" role="alert" class="store-detail-error">{{errorProductos()}}</p>
           <p *ngIf="!cargandoProductos() && !errorProductos() && !productos().length">Este comercio todavía no tiene productos publicados.</p>
@@ -62,8 +66,8 @@ import { textoDeError } from '../../core/utils/mensaje-error';
               <img [src]="imagenProducto(producto.id)" [alt]="'Imagen de ' + producto.nombre" (error)="imagenProductoFallida($event)" loading="lazy" />
               <strong>{{producto.nombre}}</strong>
               <small>{{producto.descripcion}}</small>
-              <strong>{{producto.precio | precioAr}}</strong>
-              <small>{{producto.stock > 0 ? 'Disponible' : 'Sin stock'}}</small>
+              <strong class="market-store-price">{{producto.precio | precioAr}}</strong>
+              <small class="market-store-stock" [class.market-out-of-stock]="producto.stock <= 0">{{producto.stock > 0 ? 'Disponible' : 'Sin stock'}}</small>
             </a>
           </div>
         </section>
@@ -72,6 +76,8 @@ import { textoDeError } from '../../core/utils/mensaje-error';
   `
 })
 export class NegocioDetalleComponent implements OnInit {
+  readonly logoComercio = logoComercio;
+
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(NegocioApiService);
   private readonly productosApi = inject(ProductoService);
@@ -128,6 +134,6 @@ export class NegocioDetalleComponent implements OnInit {
   }
   imagenProductoFallida(event: Event): void {
     const imagen = event.target as HTMLImageElement;
-    if (!imagen.src.endsWith('/branding/logo-negocio.png')) imagen.src = '/branding/logo-negocio.png';
+    if (!imagen.src.endsWith(IMAGEN_PRODUCTO_FALLBACK)) imagen.src = IMAGEN_PRODUCTO_FALLBACK;
   }
 }

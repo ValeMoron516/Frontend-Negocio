@@ -1,3 +1,4 @@
+import { logoComercio } from '../../../shared/logo-comercio';
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -11,6 +12,7 @@ import { NegocioApiService } from '../../../core/services/negocio-api.service';
 import { ProductoTarjetaComponent } from '../../../shared/producto-tarjeta.component';
 
 @Component({
+  host: { class: "market-public market-catalog" },
   standalone: true,
   selector: 'app-producto-lista',
   imports: [CommonModule, FormsModule, RouterLink, ProductoTarjetaComponent],
@@ -19,7 +21,7 @@ import { ProductoTarjetaComponent } from '../../../shared/producto-tarjeta.compo
       <img
         *ngIf="negocioId"
         class="store-profile-image"
-        [src]="negocio()?.imagenUrl || '/branding/logo-negocio.png'"
+        [src]="logoComercio(negocio())"
         [alt]="'Imagen de ' + (negocio()?.nombre || 'este comercio')"
         (error)="imagenNegocioFallida($event)"
       />
@@ -69,7 +71,8 @@ import { ProductoTarjetaComponent } from '../../../shared/producto-tarjeta.compo
 
       <section class="catalog-content" aria-label="Resultados de productos">
         <div class="catalog-heading">
-          <h2>Productos <span class="results-count">{{ filtrados().length }} resultados</span></h2>
+          <h2>Productos disponibles</h2>
+          <span class="results-count">{{ filtrados().length }} resultados</span>
         </div>
         <p *ngIf="cargando()" role="status">Buscando productos...</p>
         <p *ngIf="error()" role="alert" class="error-banner">{{ error() }}</p>
@@ -96,6 +99,8 @@ import { ProductoTarjetaComponent } from '../../../shared/producto-tarjeta.compo
   `,
 })
 export class ProductoListaComponent implements OnInit, OnDestroy {
+  readonly logoComercio = logoComercio;
+
   private readonly api = inject(ProductoService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

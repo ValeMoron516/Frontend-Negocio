@@ -15,6 +15,11 @@
     }
   </div>
 
+  <!-- Aviso: el comentario quedó esperando la revisión del administrador -->
+  @if (aviso()) {
+    <p class="success-banner" role="status">{{ aviso() }}</p>
+  }
+
   <!-- Estado 1: Cargando datos -->
   @if (cargando()) {
     <div class="estado-caja estado-cargando">
@@ -29,10 +34,10 @@
     </div>
   }
 
-  <!-- Estado 3: Lista de valoraciones -->
-  @if (!cargando() && valoraciones().length > 0) {
+  <!-- Estado 3: Lista de valoraciones (las propias sin publicar van primero) -->
+  @if (!cargando() && visibles().length > 0) {
     <ul class="lista-valoraciones">
-      @for (valoracion of valoraciones(); track valoracion.id) {
+      @for (valoracion of visibles(); track valoracion.id) {
         <li class="tarjeta-valoracion">
           @if (editandoId() === valoracion.id) {
             <form (ngSubmit)="guardarEdicion(valoracion)" #formEdicion="ngForm" class="formulario">
@@ -55,6 +60,7 @@
                   id="comentarioEdicion"
                   name="comentarioEdicion"
                   rows="3"
+                  maxlength="500"
                   [(ngModel)]="comentarioEdicion"
                 ></textarea>
               </div>
@@ -71,6 +77,12 @@
             <p class="estrellas">{{ textoEstrellas(valoracion.estrellas) }}</p>
             @if (valoracion.comentario) {
               <p class="comentario">{{ valoracion.comentario }}</p>
+            }
+            @if (valoracion.estadoModeracion && valoracion.estadoModeracion !== 'APROBADA') {
+              <p>
+                <span class="status-pill">{{ etiquetaEstado(valoracion.estadoModeracion) }}</span>
+                <small>{{ ayudaEstado(valoracion.estadoModeracion) }}</small>
+              </p>
             }
             <p class="pie-tarjeta">
               Cliente #{{ valoracion.clienteId }} ·
@@ -101,7 +113,7 @@
   }
 
   <!-- Estado 4: El negocio todavía no tiene valoraciones -->
-  @if (!cargando() && !mensajeError() && valoraciones().length === 0) {
+  @if (!cargando() && !mensajeError() && visibles().length === 0) {
     <div class="estado-caja estado-vacio">
       <p>Este negocio todavía no tiene valoraciones.</p>
     </div>
@@ -116,7 +128,10 @@
   @if (puedeValorar()) {
     <form (ngSubmit)="crearValoracion()" #formNueva="ngForm" class="formulario formulario-nueva">
       <h3>Dejar una valoración</h3>
-      <p class="ayuda">Solo podés valorar negocios en los que tengas una compra entregada.</p>
+      <p class="ayuda">
+        Solo podés valorar negocios en los que tengas una compra entregada. Si escribís un
+        comentario, se publica cuando el administrador lo revisa.
+      </p>
       <div class="campo">
         <label for="estrellas">Estrellas *</label>
         <select id="estrellas" name="estrellas" [(ngModel)]="estrellasNueva" required>
@@ -131,6 +146,7 @@
           id="comentario"
           name="comentario"
           rows="3"
+          maxlength="500"
           [(ngModel)]="comentarioNuevo"
           placeholder="Ej: Atención rápida y el pedido llegó bien"
         ></textarea>
