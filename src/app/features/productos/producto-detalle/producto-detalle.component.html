@@ -75,15 +75,17 @@
       </div>
 
       <p class="product-detail-description">{{ p.descripcion || 'Este producto todavía no tiene una descripción.' }}</p>
-      <strong class="product-detail-price">{{ p.precio | precioAr }}</strong>
-      <p class="product-detail-stock" [class.product-detail-out-of-stock]="p.stock <= 0">
-        {{ p.stock > 0 ? (p.stock + (p.stock === 1 ? ' unidad disponible' : ' unidades disponibles')) : 'Sin stock disponible' }}
-      </p>
+      <div class="market-purchase-panel">
+        <strong class="product-detail-price">{{ p.precio | precioAr }}</strong>
+        <p class="product-detail-stock" [class.product-detail-out-of-stock]="p.stock <= 0">
+          {{ p.stock > 0 ? (p.stock + (p.stock === 1 ? ' unidad disponible' : ' unidades disponibles')) : 'Sin stock disponible' }}
+        </p>
 
-      <button type="button" class="btn btn-primary product-detail-add" [disabled]="p.stock <= 0" (click)="agregarAlCarrito()">
-        {{ p.stock <= 0 ? 'Sin stock' : agregado() ? '✓ Agregado al carrito' : 'Agregar al carrito' }}
-      </button>
-      <a *ngIf="agregado()" routerLink="/carrito" class="product-detail-cart-link">Ver carrito →</a>
+        <button type="button" class="btn btn-primary product-detail-add" [disabled]="p.stock <= 0" (click)="agregarAlCarrito()">
+          {{ p.stock <= 0 ? 'Sin stock' : agregado() ? '✓ Agregado al carrito' : 'Agregar al carrito' }}
+        </button>
+        <a *ngIf="agregado()" routerLink="/carrito" class="product-detail-cart-link">Ver carrito →</a>
+      </div>
     </div>
   </section>
 

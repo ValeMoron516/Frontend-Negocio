@@ -12,6 +12,7 @@ import { IMAGEN_PRODUCTO_FALLBACK } from '../../../shared/producto-imagen';
 import { ProductoImagenesService } from '../../../shared/producto-imagenes.service';
 
 @Component({
+  host: { class: "market-public market-product-detail" },
   standalone: true,
   selector: 'app-producto-detalle',
   imports: [CommonModule, RouterLink, PrecioArPipe],

@@ -1,3 +1,4 @@
+import { NegocioTarjetaComponent } from '../shared/negocio-tarjeta.component';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -12,8 +13,9 @@ import { catchError } from 'rxjs/operators';
 
 /** Portada pública: se puede explorar y armar el carrito sin iniciar sesión. */
 @Component({
+  host: { class: "market-public market-home" },
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ProductoTarjetaComponent],
+  imports: [NegocioTarjetaComponent, CommonModule, FormsModule, RouterLink, ProductoTarjetaComponent],
   template: `
     <section class="public-hero" aria-labelledby="titulo-inicio">
       <div class="public-hero-copy">
@@ -52,10 +54,11 @@ import { catchError } from 'rxjs/operators';
     <section class="public-section" aria-labelledby="productos-inicio">
       <div class="public-section-heading">
         <div>
+          <span class="market-eyebrow">EXPLORÁ EL CATÁLOGO</span>
           <h2 id="productos-inicio">Productos destacados</h2>
           <p>Elegí artículos de los comercios locales.</p>
         </div>
-        <a routerLink="/productos" class="text-link">Ver todos los productos →</a>
+        <a routerLink="/productos" class="text-link market-section-link">Ver todos los productos →</a>
       </div>
       <p *ngIf="errorProductos()" class="error-banner" role="alert">{{ errorProductos() }}</p>
       <p *ngIf="cargandoProductos()" role="status">Cargando productos...</p>
@@ -82,29 +85,16 @@ import { catchError } from 'rxjs/operators';
     <section class="public-section" aria-labelledby="negocios-inicio">
       <div class="public-section-heading">
         <div>
+          <span class="market-eyebrow">COMERCIOS LOCALES</span>
           <h2 id="negocios-inicio">Negocios de la ciudad</h2>
           <p>Encontrá comercios y descubrí lo que venden.</p>
         </div>
-        <a routerLink="/negocios" class="text-link">Ver todos los negocios →</a>
+        <a routerLink="/negocios" class="text-link market-section-link">Ver todos los negocios →</a>
       </div>
       <p *ngIf="errorNegocios()" class="error-banner" role="alert">{{ errorNegocios() }}</p>
       <p *ngIf="cargandoNegocios()" role="status">Cargando negocios...</p>
       <div class="public-store-grid" *ngIf="!cargandoNegocios()">
-        <article class="public-store-link public-store-card" *ngFor="let n of negocios().slice(0, 3)">
-          <img class="public-store-image"
-            [src]="n.imagenUrl || '/branding/logo-negocio.png'"
-            [alt]="'Imagen de ' + n.nombre"
-            (error)="imagenFallida($event)" />
-          <div class="store-card-content">
-            <a class="store-name-link" [routerLink]="['/negocios', n.id]"><strong>{{ n.nombre }}</strong></a>
-            <small>{{ n.descripcion || 'Comercio local' }}</small>
-            <div class="store-card-actions">
-              <a [routerLink]="['/negocios', n.id]">Ver perfil â†’</a>
-              <a [routerLink]="['/negocios', n.id, 'productos']">Ver productos â†’</a>
-              <a [routerLink]="['/negocios', n.id, 'valoraciones']">Leer valoraciones â†’</a>
-            </div>
-          </div>
-        </article>
+        <app-negocio-tarjeta *ngFor="let n of negocios().slice(0, 3)" [negocio]="n" />
       </div>
       <p *ngIf="!cargandoNegocios() && !negocios().length && !errorNegocios()" class="empty-soft">
         Todavía no hay negocios disponibles.
@@ -113,6 +103,7 @@ import { catchError } from 'rxjs/operators';
   `,
 })
 export class InicioVisualComponent implements OnInit {
+
   private readonly productosApi = inject(ProductoService);
   private readonly router = inject(Router);
   readonly carrito = inject(NegocioApiService);
@@ -129,10 +120,29 @@ export class InicioVisualComponent implements OnInit {
   promedios = signal<Record<number, PromedioValoracionProducto>>({});
 
   destacados(): Producto[] {
+    const promedios = this.promedios();
+    const esPrueba = (p: Producto) =>
+      /\b(prueba|pruebas|test|e2e|demo)\b/i.test(
+        `${p.nombre} ${p.nombreNegocio || ''}`
+      );
+
     return this.productos()
-      .filter((p) => p.stock > 0)
+      .filter(p => p.stock > 0 && !esPrueba(p))
+      .sort((a, b) => {
+        const va = promedios[a.id ?? 0];
+        const vb = promedios[b.id ?? 0];
+
+        return (
+          (vb?.puntuacionPromedio ?? 0) -
+          (va?.puntuacionPromedio ?? 0)
+        ) || (
+          (vb?.totalValoraciones ?? 0) -
+          (va?.totalValoraciones ?? 0)
+        );
+      })
       .slice(0, 4);
   }
+
   buscar(): void {
     const texto = this.busqueda.trim();
     if (this.tipoBusqueda === 'negocios') {
@@ -147,12 +157,6 @@ export class InicioVisualComponent implements OnInit {
     this.aviso.set(`${producto.nombre} agregado al carrito.`);
   }
 
-  imagenFallida(event: Event): void {
-    const imagen = event.target as HTMLImageElement;
-    if (!imagen.src.endsWith('/branding/logo-negocio.png')) {
-      imagen.src = '/branding/logo-negocio.png';
-    }
-  }
   private cargarPromedios(productos: Producto[]): void {
     const conId = productos.filter(
       (producto): producto is Producto & { id: number } =>
@@ -182,7 +186,7 @@ export class InicioVisualComponent implements OnInit {
       next: (xs) => {
         this.productos.set(xs);
         this.cargandoProductos.set(false);
-        this.cargarPromedios(xs.filter((producto) => producto.stock > 0).slice(0, 4));
+        this.cargarPromedios(xs.filter((producto) => producto.stock > 0));
       },
       error: () => {
         this.errorProductos.set('No se pudo cargar el catálogo.');
