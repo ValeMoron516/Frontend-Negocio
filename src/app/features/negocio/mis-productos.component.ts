@@ -1,21 +1,30 @@
 import {Component,inject,OnInit,signal} from '@angular/core';
-import {CommonModule} from '@angular/common';import {FormsModule} from '@angular/forms';import {RouterLink} from '@angular/router';
+import {CommonModule} from '@angular/common';import {FormsModule} from '@angular/forms';import {ActivatedRoute,Router,RouterLink} from '@angular/router';
 import {ProductoService} from '../../core/services/producto.service';import {Producto} from '../../core/models/producto.model';
 import {NegocioApiService,Negocio} from '../../core/services/negocio-api.service';
+import {AuthService} from '../../core/services/auth.service';
 import {PrecioArPipe} from '../../shared/precio-ar.pipe';
 import {textoDeError} from '../../core/utils/mensaje-error';
 @Component({
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, PrecioArPipe],
   template: `
-    <header class="page-topline">
-      <div><span class="kicker">TU ESPACIO COMERCIAL</span><h1>Mis productos</h1>
-        <p>Gestioná productos, precios y stock de tus comercios.</p></div>
-      <a routerLink="/negocio" class="btn btn-soft">← Panel del negocio</a>
-    </header>
+    <div class="account-layout">
+      <aside class="account-sidebar">
+        <div class="account-identity"><div class="account-avatar">{{(auth.usuario()?.nombre||'N').charAt(0).toUpperCase()}}</div><strong>{{auth.usuario()?.nombre||'Mi negocio'}}</strong><small>Gestión comercial</small></div>
+        <nav aria-label="Menú del negocio">
+          <a [routerLink]="['/negocio']" [queryParams]="{comercio:negocioId||null}"><img class="ui-icon" src="/icons/home.svg" alt=""> Panel</a>
+          <a routerLink="/negocio/productos" [queryParams]="{comercio:negocioId||null}" class="selected" aria-current="page"><img class="ui-icon" src="/icons/bag.svg" alt=""> Productos y stock</a>
+          <a routerLink="/negocio/ventas" [queryParams]="{comercio:negocioId||null}"><img class="ui-icon" src="/icons/package.svg" alt=""> Pedidos y ventas</a>
+          <a routerLink="/negocios"><img class="ui-icon" src="/icons/store.svg" alt=""> Negocios públicos</a>
+        </nav>
+        <div class="account-sidebar-note" *ngIf="negocioId"><strong>{{nombreNegocio()}}</strong><small>Comercio asociado a tu cuenta</small></div>
+      </aside>
+      <main class="account-main">
+        <header class="business-hero"><span class="kicker inverse">PANEL DE MI NEGOCIO</span><h1>Productos y stock</h1><p>Gestioná productos, precios y existencias de tus comercios.</p></header>
     <p *ngIf="error()" class="error-banner" role="alert">{{error()}}</p>
     <p *ngIf="mensaje()" class="success-banner" role="status">{{mensaje()}}</p>
-    <section class="management-panel">
+    <section class="account-panel management-panel">
       <div class="management-toolbar">
         <label for="mis-productos-negocio">Comercio
           <select id="mis-productos-negocio" [(ngModel)]="negocioId" (ngModelChange)="seleccionar()">
@@ -45,6 +54,8 @@ import {textoDeError} from '../../core/utils/mensaje-error';
       <p *ngIf="negocioId && !cargando() && !filtrados().length && !error()" class="empty-soft">Este comercio todavía no tiene productos. Usá «Crear producto» para agregar el primero.</p>
       <p *ngIf="cargando()" role="status">Cargando productos…</p>
     </section>
+      </main>
+    </div>
   `,
   styles: [`
     .management-panel{background:#fff;border:1px solid #d9e5f6;border-radius:18px;padding:22px 24px;margin-top:18px;box-shadow:0 8px 24px rgba(10,36,78,.05)}
@@ -84,11 +95,11 @@ import {textoDeError} from '../../core/utils/mensaje-error';
   `]
 })
 export class MisProductosComponent implements OnInit {
- private api=inject(NegocioApiService);private productosApi=inject(ProductoService);negocios=signal<Negocio[]>([]);productos=signal<Producto[]>([]);error=signal('');mensaje=signal('');cargando=signal(false);negocioId=0;
+ private route=inject(ActivatedRoute);private router=inject(Router);private api=inject(NegocioApiService);private productosApi=inject(ProductoService);auth=inject(AuthService);negocios=signal<Negocio[]>([]);productos=signal<Producto[]>([]);error=signal('');mensaje=signal('');cargando=signal(false);negocioId=0;
  filtrados(){return this.productos().filter(p=>p.negocioId===this.negocioId)}
  nombreNegocio(){return this.negocios().find(n=>n.id===this.negocioId)?.nombre||'mi negocio'}
- ngOnInit(){this.api.misNegocios().subscribe({next:ns=>{this.negocios.set(ns);if(ns.length)this.negocioId=ns[0].id;this.cargar()},error:e=>this.error.set('No se pudieron consultar tus negocios. '+textoDeError(e))})}
- seleccionar(){this.mensaje.set('')}
+ ngOnInit(){const solicitado=Number(this.route.snapshot.queryParamMap.get('comercio'));this.api.misNegocios().subscribe({next:ns=>{this.negocios.set(ns.filter(n=>!n.esDemo));const seleccionado=this.negocios().find(n=>n.id===solicitado);if(seleccionado)this.negocioId=seleccionado.id;else if(this.negocios().length)this.negocioId=this.negocios()[0].id;this.cargar()},error:e=>this.error.set('No se pudieron consultar tus negocios. '+textoDeError(e))})}
+ seleccionar(){this.mensaje.set('');void this.router.navigate([],{relativeTo:this.route,queryParams:{comercio:this.negocioId||null},queryParamsHandling:'merge'})}
  cargar(){this.cargando.set(true);this.error.set('');this.productosApi.obtenerProductos().subscribe({next:ps=>{this.productos.set(ps);this.cargando.set(false)},error:e=>{this.cargando.set(false);this.error.set('No se pudieron cargar los productos. '+textoDeError(e))}})}
  borrar(p:Producto){if(!p.id||!confirm('¿Eliminar el producto '+p.nombre+'?'))return;this.error.set('');this.mensaje.set('');this.productosApi.eliminarProducto(p.id).subscribe({next:()=>{this.mensaje.set('Producto eliminado');this.cargar()},error:e=>this.error.set('No se pudo borrar el producto. '+textoDeError(e,{409:'El producto tiene ventas o valoraciones y no puede borrarse.'}))})}
 }
