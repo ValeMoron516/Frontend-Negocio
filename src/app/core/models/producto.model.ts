@@ -8,6 +8,8 @@ export interface Producto {
   descripcion: string;
   precio: number;
   stock: number;
+  /** Carpeta pública de fotografías, por ejemplo: img/productos/1. */
+  imagenUrl?: string | null;
 }
 export interface Paginacion<T> {
   data: T[];

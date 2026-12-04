@@ -5,6 +5,7 @@ import {Routes} from '@angular/router';
 import {authGuard} from './core/guards/auth.guard';
 import {negocioGuard,adminGuard} from './core/guards/role.guard';
 import {ProductoListaComponent} from './features/productos/producto-lista/producto-lista.component';
+import {ProductoDetalleComponent} from './features/productos/producto-detalle/producto-detalle.component';
 import {ProductoFormularioComponent} from './features/productos/producto-formulario/producto-formulario.component';
 import {LoginComponent} from './features/auth/login/login.component';
 import {RegistroComponent} from './features/auth/registro/registro.component';
@@ -44,6 +45,7 @@ export const routes:Routes=[
  {path:'negocio/productos',component:MisProductosComponent,canActivate:[authGuard,negocioGuard]},
  {path:'productos/editar/:id',component:ProductoFormularioComponent,canActivate:[authGuard,negocioGuard]},
  {path:'productos/nuevo',component:ProductoFormularioComponent,canActivate:[authGuard,negocioGuard]},
+ {path:'productos/:id',component:ProductoDetalleComponent},
  {path:'admin',component:PanelAdminComponent,canActivate:[authGuard,adminGuard]},
  {path:'admin/usuarios',component:UsuariosAdminComponent,canActivate:[authGuard,adminGuard]},
  {path:'admin/valoraciones',component:ModeracionValoracionesComponent,canActivate:[authGuard,adminGuard]},

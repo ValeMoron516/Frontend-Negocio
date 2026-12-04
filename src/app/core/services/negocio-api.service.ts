@@ -1,4 +1,4 @@
-import {Injectable,inject,signal} from '@angular/core';import {HttpClient} from '@angular/common/http';import {environment} from '../../../environments/environment';import {Producto} from '../models/producto.model';
+import {Injectable,inject,signal} from '@angular/core';import {HttpClient} from '@angular/common/http';import {environment} from '../../../environments/environment';import {Producto} from '../models/producto.model';import type {ValoracionProducto,PromedioValoracionProducto} from '../models/valoracion-producto.model';
 export interface Direccion {id?:number;usuarioId:number;calle:string;numero:string;ciudad:string;codigoPostal:string;}
 export interface ItemCarrito {producto:Producto;cantidad:number;}
 export interface Venta {numeroComprobante?:string|null;numeroEnvio?:string|null;id:number;negocioId:number;direccionId:number;estado:string;total:number;fechaVenta:string;productos:{productoId:number;nombre:string;cantidad:number;precioUnitario:number}[];}
@@ -33,7 +33,8 @@ export interface Pagina<T> {data:T[];meta?:{totalPages?:number;page?:number;tota
  misCompras(){return this.http.get<Venta[]>(this.base+'/ventas/mias');}
  valorarProducto(productoId:number,usuarioId:number,estrellas:number,comentario:string){return this.http.post(this.base+'/valoraciones',{productoId,usuarioId,estrellas,comentario});}
  valorarNegocio(negocioId:number,clienteId:number,estrellas:number,comentario:string){return this.http.post(this.base+'/valoraciones-negocio',{negocioId,clienteId,estrellas,comentario});}
- valoracionesProducto(productoId:number){return this.http.get<unknown[]>(this.base+'/valoraciones?productoId='+productoId);}
+ valoracionesProducto(productoId:number){return this.http.get<ValoracionProducto[]>(this.base+'/valoraciones',{params:{productoId}});}
+ promedioValoracionProducto(productoId:number){return this.http.get<PromedioValoracionProducto>(this.base+'/valoraciones/promedio',{params:{productoId}});}
  negocioPorId(id:number){return this.http.get<Negocio>(this.base+'/negocio/'+id);}
  obtenerNegocio(id:number){return this.http.get<Negocio>(this.base+"/negocio/"+id);}
  misNegocios(){return this.http.get<Negocio[]>(this.base+'/negocio/mios');}
