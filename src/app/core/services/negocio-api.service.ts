@@ -3,7 +3,7 @@ export interface Direccion {id?:number;usuarioId:number;calle:string;numero:stri
 export interface ItemCarrito {producto:Producto;cantidad:number;}
 export interface Venta {canceladoPor?:string|null;motivoCancelacion?:string|null;numeroComprobante?:string|null;numeroEnvio?:string|null;id:number;negocioId:number;direccionId:number;estado:string;total:number;fechaVenta:string;productos:{productoId:number;nombre:string;cantidad:number;precioUnitario:number}[];}
 /** Contrato opcional acordado para integrar los datos que configura el comerciante. */
-export interface Negocio {id:number;usuarioId:number;nombre:string;descripcion:string;esDemo?:boolean;aliasBancario?:string|null;titularCuenta?:string|null;whatsappComercial?:string|null;imagenUrl?:string|null;}
+export interface Negocio {id:number;usuarioId:number;nombre:string;descripcion:string;habilitado?:boolean;esDemo?:boolean;aliasBancario?:string|null;titularCuenta?:string|null;whatsappComercial?:string|null;imagenUrl?:string|null;}
 export interface DatosTransferenciaNegocio {aliasBancario:string|null;titularCuenta:string|null;whatsappComercial:string|null;}
 export interface SolicitudNegocio {id:number;solicitanteId:number;nombre:string;descripcion:string;estado:string;motivoRechazo?:string;}
 export interface ComercioAdmin {id:number;nombre:string;descripcion:string;habilitado:boolean;}
