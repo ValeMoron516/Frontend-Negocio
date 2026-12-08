@@ -10,6 +10,23 @@
     </div>
   </div>
 
+  @if (venta(); as v) {
+    @if (v.clienteNombre || v.clienteTelefono || v.direccionEntrega) {
+      <div class="datos-entrega">
+        <h3>Datos de entrega</h3>
+        @if (v.clienteNombre) {
+          <p><strong>Cliente:</strong> {{ v.clienteNombre }}</p>
+        }
+        @if (v.clienteTelefono) {
+          <p><strong>Teléfono:</strong> {{ v.clienteTelefono }}</p>
+        }
+        @if (v.direccionEntrega) {
+          <p><strong>Dirección:</strong> {{ v.direccionEntrega }}</p>
+        }
+      </div>
+    }
+  }
+
   <!-- Estado 1: Cargando datos -->
   @if (cargando()) {
     <div class="estado-caja estado-cargando">

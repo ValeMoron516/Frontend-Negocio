@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DetalleVenta } from '../../../core/models/detalle-venta.model';
 import { DetalleVentaService } from '../../../core/services/detalle-venta.service';
+import { NegocioApiService, Venta } from '../../../core/services/negocio-api.service';
 import { PerfilService } from '../../../core/services/perfil.service';
 import { textoDeError } from '../../../core/utils/mensaje-error';
 import { PrecioArPipe } from '../../../shared/precio-ar.pipe';
@@ -19,6 +20,7 @@ export class DetalleVentaListaComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly detalleVentaService = inject(DetalleVentaService);
   readonly perfilService = inject(PerfilService);
+  private readonly negocioApi = inject(NegocioApiService);
 
   /**
    * Opcional: si la pantalla de ventas conoce el estado de la venta, puede pasarlo
@@ -33,6 +35,8 @@ export class DetalleVentaListaComponent implements OnInit {
 
   // Estado del componente usando Signals
   detalles = signal<DetalleVenta[]>([]);
+  // Datos del pedido (cliente y dirección de entrega). Si no se pueden consultar, simplemente no se muestran.
+  venta = signal<Venta | null>(null);
   cargando = signal<boolean>(true);
   guardando = signal<boolean>(false);
   mensajeError = signal<string | null>(null);
@@ -60,6 +64,10 @@ export class DetalleVentaListaComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargarDetalles();
+    this.negocioApi.ventaPorId(this.ventaId).subscribe({
+      next: (v) => this.venta.set(v),
+      error: () => this.venta.set(null)
+    });
   }
 
   /**
