@@ -1,7 +1,7 @@
 import {Injectable,inject,signal} from '@angular/core';import {HttpClient} from '@angular/common/http';import {environment} from '../../../environments/environment';import {Producto} from '../models/producto.model';import type {ValoracionProducto,PromedioValoracionProducto} from '../models/valoracion-producto.model';
 export interface Direccion {id?:number;usuarioId:number;calle:string;numero:string;ciudad:string;codigoPostal:string;}
 export interface ItemCarrito {producto:Producto;cantidad:number;}
-export interface Venta {canceladoPor?:string|null;motivoCancelacion?:string|null;numeroComprobante?:string|null;numeroEnvio?:string|null;id:number;negocioId:number;direccionId:number;estado:string;total:number;fechaVenta:string;productos:{productoId:number;nombre:string;cantidad:number;precioUnitario:number}[];}
+export interface Venta {clienteNombre?:string|null;clienteTelefono?:string|null;direccionEntrega?:string|null;canceladoPor?:string|null;motivoCancelacion?:string|null;numeroComprobante?:string|null;numeroEnvio?:string|null;id:number;negocioId:number;direccionId:number;estado:string;total:number;fechaVenta:string;productos:{productoId:number;nombre:string;cantidad:number;precioUnitario:number}[];}
 /** Contrato opcional acordado para integrar los datos que configura el comerciante. */
 export interface Negocio {id:number;usuarioId:number;nombre:string;descripcion:string;habilitado?:boolean;esDemo?:boolean;aliasBancario?:string|null;titularCuenta?:string|null;whatsappComercial?:string|null;imagenUrl?:string|null;}
 export interface DatosTransferenciaNegocio {aliasBancario:string|null;titularCuenta:string|null;whatsappComercial:string|null;}
@@ -31,6 +31,7 @@ export interface Pagina<T> {data:T[];meta?:{totalPages?:number;page?:number;tota
  eliminarDireccion(id:number){return this.http.delete<void>(this.base+'/direcciones/'+id);}
  comprar(usuarioId:number,direccionId:number,negocioId:number,items:ItemCarrito[]){return this.http.post<Venta>(this.base+'/ventas',{usuarioId,direccionId,negocioId,productos:items.map(x=>({productoId:x.producto.id,cantidad:x.cantidad}))});}
  datosTransferenciaVenta(ventaId:number){return this.http.get<DatosTransferenciaNegocio>(this.base+'/ventas/'+ventaId+'/datos-transferencia');}
+ ventaPorId(id:number){return this.http.get<Venta>(this.base+'/ventas/'+id);}
  misCompras(){return this.http.get<Venta[]>(this.base+'/ventas/mias');}
  valorarProducto(productoId:number,usuarioId:number,estrellas:number,comentario:string){return this.http.post(this.base+'/valoraciones',{productoId,usuarioId,estrellas,comentario});}
  valorarNegocio(negocioId:number,clienteId:number,estrellas:number,comentario:string){return this.http.post(this.base+'/valoraciones-negocio',{negocioId,clienteId,estrellas,comentario});}

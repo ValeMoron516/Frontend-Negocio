@@ -292,3 +292,6 @@
     font-weight: 700;
   }
 }
+.datos-entrega{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px 16px;margin-bottom:20px}
+.datos-entrega h3{margin:0 0 6px;font-size:1rem}
+.datos-entrega p{margin:3px 0}

@@ -93,6 +93,10 @@ import {textoDeError} from '../../core/utils/mensaje-error';
                 <span class="order-badge" [class.paid]="v.estado==='PAGADO'" [class.sent]="v.estado==='ENVIADO'" [class.done]="v.estado==='ENTREGADO'" [class.cancelled]="v.estado==='CANCELADO'">{{v.estado}}</span>
                 <a class="btn btn-soft" [routerLink]="['/ventas',v.id,'detalles']">Ver detalle →</a>
               </div>
+              <div *ngIf="v.clienteNombre || v.direccionEntrega" class="order-card-meta">
+                <span *ngIf="v.clienteNombre">Cliente: {{v.clienteNombre}}<ng-container *ngIf="v.clienteTelefono"> · Tel. {{v.clienteTelefono}}</ng-container></span>
+                <span *ngIf="v.direccionEntrega">Entrega: {{v.direccionEntrega}}</span>
+              </div>
               <div *ngIf="v.numeroComprobante || v.numeroEnvio" class="order-card-meta">
                 <span *ngIf="v.numeroComprobante">Comprobante: {{v.numeroComprobante}}</span>
                 <span *ngIf="v.numeroEnvio">Envío: {{v.numeroEnvio}}</span>
