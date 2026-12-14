@@ -52,6 +52,7 @@ export interface Pagina<T> {data:T[];meta?:{totalPages?:number;page?:number;tota
  ventasNegocio(id:number){return this.http.get<Venta[]>(this.base+'/ventas/negocio/'+id);}
  actualizarNegocio(id:number,datos:Partial<Negocio>){return this.http.put<Negocio>(this.base+'/negocio/'+id,datos);}
  subirLogoNegocio(id:number,logo:File){const datos=new FormData();datos.append('logo',logo,logo.name);return this.http.post<Negocio>(this.base+'/negocio/'+id+'/logo',datos);}
+ confirmarRecepcion(id:number){return this.http.patch<Venta>(this.base+'/ventas/'+id+'/confirmar-recepcion',{});}
  cancelarPedido(id:number,motivo:string,comercio=false){return this.http.patch<Venta>(this.base+'/ventas/'+id+(comercio?'/cancelar-comercio':'/cancelar-cliente'),{motivo});}
  cambiarEstado(id:number,estado:string,numeroComprobante?:string,numeroEnvio?:string){return this.http.patch<Venta>(this.base+'/ventas/'+id+'/estado',{estado,numeroComprobante,numeroEnvio});}
 }
