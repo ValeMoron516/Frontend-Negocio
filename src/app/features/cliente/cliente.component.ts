@@ -338,7 +338,7 @@ type HistorialValoracion = {
               [attr.aria-pressed]="pestana() === 'pendientes'"
               (click)="pestana.set('pendientes')"
             >
-              Por valorar ({{ totalPendientes() }})</button
+              <span translate="no" [textContent]="'Por valorar (' + pendientes().length + ')'"></span></button
             ><button
               type="button"
               class="btn"
@@ -346,7 +346,7 @@ type HistorialValoracion = {
               [attr.aria-pressed]="pestana() === 'historial'"
               (click)="pestana.set('historial')"
             >
-              Historial ({{ totalPublicadas() }})
+              <span translate="no" [textContent]="'Historial (' + historial().length + ')'"></span>
             </button>
           </div>
           <p *ngIf="cargandoValoraciones()" role="status">Cargando compras y valoraciones...</p>
