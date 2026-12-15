@@ -119,7 +119,7 @@ import {textoDeError} from '../../core/utils/mensaje-error';
                 <span class="order-help" *ngIf="estadosSeleccionados()[v.id]!=='PAGADO' && estadosSeleccionados()[v.id]!=='ENVIADO'">{{estadosSeleccionados()[v.id]==='CANCELADO'?'Se pedirá confirmación antes de cancelar.':estadosSeleccionados()[v.id]==='ENTREGADO'?'Confirmá que el cliente recibió el pedido.':'Seleccioná la próxima acción del pedido.'}}</span>
                 <button type="button" class="btn btn-primary" [disabled]="actualizando()!==0 || !esCambioValido(v)" (click)="actualizarEstado(v.id, estadosSeleccionados()[v.id] ?? v.estado)">{{actualizando()===v.id?'Guardando…':etiquetaEstado(estadosSeleccionados()[v.id] ?? v.estado, true, v.estado)}}</button>
               </div>
-              <ng-template #pedidoFinal><p class="order-final">{{v.estado==='ENTREGADO'?'Pedido finalizado.':'Sin cambios de estado disponibles.'}}</p></ng-template>
+              <ng-template #pedidoFinal><p class="order-final">{{v.estado==='ENTREGADO'?'Pedido finalizado.':v.estado==='ENVIADO'?'Pedido enviado. Falta que el cliente confirme la recepción.':'Sin cambios de estado disponibles.'}}</p></ng-template>
             </article>
             <div class="empty-soft" *ngIf="ventas().length===0">
               Este negocio todavía no tiene ventas. Cuando alguien compre sus productos, los pedidos aparecerán acá.
@@ -198,7 +198,7 @@ export class VentasNegocioComponent implements OnInit {
     switch (actual) {
       case 'PENDIENTE': return ['PENDIENTE', 'PAGADO'];
       case 'PAGADO': return ['PAGADO', 'ENVIADO'];
-      case 'ENVIADO': return ['ENVIADO', 'ENTREGADO'];
+      case 'ENVIADO': return ['ENVIADO'];
       default: return [actual];
     }
   }
