@@ -206,7 +206,7 @@ export class ProductoFormularioComponent implements OnInit, OnDestroy {
     }
 
     this.cats.obtenerCategorias().subscribe({
-      next: (c) => this.categorias.set(c),
+      next: (c) => this.categorias.set(c.filter(cat => !cat.nombre.trim().toUpperCase().includes('E2E'))),
       error: () => this.error.set('No se pudieron cargar las categorías.'),
     });
   }
